@@ -1,831 +1,990 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>ESD Native Seed Mix & Woody Planting Calculator (v2)</title>
-<style>
-  :root {
-    --bg: #f6f8f6;
-    --surface: #ffffff;
-    --border: #d4ddd6;
-    --primary: #245c3b;
-    --primary-hover: #1b462d;
-    --accent: #3b7a57;
-    --text: #1c241e;
-    --muted: #5a685e;
-    --warn: #b45309;
-    --warn-bg: #fef3c7;
-  }
-  * { box-sizing: border-box; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; }
-  body { margin: 0; background: var(--bg); color: var(--text); line-height: 1.45; }
-  header { background: var(--primary); color: #fff; padding: 18px 24px; display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px; }
-  header h1 { margin: 0; font-size: 1.25rem; font-weight: 600; }
-  header p { margin: 2px 0 0; font-size: 0.85rem; opacity: 0.9; }
-  .container { max-width: 1380px; margin: 0 auto; padding: 20px; }
-  .grid-top { display: grid; grid-template-columns: 1.15fr 0.85fr; gap: 18px; margin-bottom: 18px; }
-  @media (max-width: 960px) { .grid-top { grid-template-columns: 1fr; } }
-  .card { background: var(--surface); border: 1px solid var(--border); border-radius: 8px; padding: 16px 18px; box-shadow: 0 1px 2px rgba(0,0,0,0.03); }
-  .card h2 { margin: 0 0 10px; font-size: 1rem; color: var(--primary); display: flex; align-items: center; justify-content: space-between; }
-  textarea { width: 100%; height: 128px; border: 1px solid var(--border); border-radius: 6px; padding: 10px; font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace; font-size: 0.8rem; resize: vertical; }
-  .btn-row { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; align-items: center; }
-  button, .file-label { background: var(--primary); color: #fff; border: none; border-radius: 5px; padding: 7px 13px; font-size: 0.83rem; font-weight: 500; cursor: pointer; display: inline-flex; align-items: center; gap: 5px; }
-  button:hover, .file-label:hover { background: var(--primary-hover); }
-  button.secondary { background: #eef3ef; color: var(--primary); border: 1px solid #c5d4c9; }
-  button.secondary:hover { background: #e0eae3; }
-  input[type="file"] { display: none; }
-  .controls-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; }
-  .field label { display: block; font-size: 0.78rem; font-weight: 600; color: var(--muted); margin-bottom: 3px; }
-  .field input, .field select { width: 100%; padding: 6px 8px; border: 1px solid var(--border); border-radius: 5px; font-size: 0.85rem; }
-  .split-bar { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 10px; background: #f8faf8; padding: 10px; border-radius: 6px; border: 1px solid var(--border); }
-  .kpi-row { display: grid; grid-template-columns: repeat(5, 1fr); gap: 12px; margin-bottom: 18px; }
-  @media (max-width: 900px) { .kpi-row { grid-template-columns: repeat(2, 1fr); } }
-  .kpi { background: var(--surface); border: 1px solid var(--border); border-radius: 8px; padding: 12px 14px; }
-  .kpi .lbl { font-size: 0.75rem; text-transform: uppercase; letter-spacing: 0.03em; color: var(--muted); font-weight: 600; }
-  .kpi .val { font-size: 1.35rem; font-weight: 700; color: var(--primary); margin-top: 2px; }
-  .kpi .sub { font-size: 0.76rem; color: var(--muted); }
-  .table-wrap { overflow-x: auto; border: 1px solid var(--border); border-radius: 6px; }
-  table { width: 100%; border-collapse: collapse; font-size: 0.82rem; }
-  th { background: #eef3ef; color: var(--primary); text-align: left; padding: 9px 8px; font-weight: 600; border-bottom: 1px solid var(--border); white-space: nowrap; }
-  td { padding: 6px 8px; border-bottom: 1px solid #edf1ee; vertical-align: middle; }
-  tr:hover td { background: #fafcfa; }
-  td input, td select { padding: 4px 6px; border: 1px solid #cfd8d1; border-radius: 4px; font-size: 0.81rem; background: #fff; }
-  td input.num { width: 72px; text-align: right; }
-  td input.seeds { width: 90px; text-align: right; }
-  .pill { display: inline-block; padding: 2px 7px; border-radius: 10px; font-size: 0.72rem; font-weight: 600; }
-  .pill.autofill { background: var(--warn-bg); color: var(--warn); }
-  .woody-box { margin-top: 18px; background: #fbf9f7; border: 1px solid #e2d8cf; border-radius: 8px; padding: 16px 18px; }
-  .woody-box h2 { color: #6b4423; margin: 0 0 8px; font-size: 1rem; }
-  .note { font-size: 0.78rem; color: var(--muted); margin-top: 6px; }
-  .alert { padding: 8px 12px; border-radius: 5px; font-size: 0.82rem; margin-top: 8px; display: none; }
-  .alert.warn { background: var(--warn-bg); color: var(--warn); display: block; }
-  details.config-drawer { margin-top: 18px; background: var(--surface); border: 1px solid var(--border); border-radius: 8px; padding: 12px 16px; }
-  details.config-drawer summary { cursor: pointer; font-weight: 600; color: var(--primary); font-size: 0.9rem; }
-</style>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ESD Native Seed Mix & Woody Planting Calculator (v3)</title>
+  <!-- SheetJS for direct .xlsx / .xls drag-and-drop parsing -->
+  <script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js"></script>
+  <style>
+    :root {
+      --primary: #1b4332;
+      --primary-light: #2d6a4f;
+      --accent: #40916c;
+      --bg: #f8f9fa;
+      --card: #ffffff;
+      --border: #dee2e6;
+      --text: #212529;
+      --muted: #6c757d;
+      --warn-bg: #fff3cd;
+      --warn-border: #ffe69c;
+      --info-bg: #e8f5e9;
+      --info-border: #c3e6cb;
+    }
+    * { box-sizing: border-box; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; }
+    body { margin: 0; padding: 20px; background: var(--bg); color: var(--text); line-height: 1.5; }
+    .container { max-width: 1280px; margin: 0 auto; }
+    header { background: var(--primary); color: #fff; padding: 20px 24px; border-radius: 10px; margin-bottom: 20px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px; }
+    header h1 { margin: 0; font-size: 1.45rem; }
+    header p { margin: 4px 0 0; font-size: 0.9rem; opacity: 0.9; }
+    .badge { background: rgba(255,255,255,0.18); padding: 4px 10px; border-radius: 999px; font-size: 0.8rem; font-weight: 600; }
+
+    .grid-2 { display: grid; grid-template-columns: 1.1fr 0.9fr; gap: 20px; margin-bottom: 20px; }
+    @media (max-width: 900px) { .grid-2 { grid-template-columns: 1fr; } }
+
+    .card { background: var(--card); border: 1px solid var(--border); border-radius: 10px; padding: 20px; box-shadow: 0 1px 3px rgba(0,0,0,0.04); margin-bottom: 20px; }
+    .card h2 { margin-top: 0; font-size: 1.1rem; color: var(--primary); border-bottom: 2px solid #e9ecef; padding-bottom: 8px; }
+
+    /* Drop Zone Styling */
+    .drop-zone {
+      border: 2px dashed var(--accent);
+      background: #f1f8f5;
+      border-radius: 8px;
+      padding: 24px 16px;
+      text-align: center;
+      cursor: pointer;
+      transition: all 0.2s ease;
+      margin-bottom: 12px;
+    }
+    .drop-zone:hover, .drop-zone.dragover {
+      background: #d8f3dc;
+      border-color: var(--primary);
+    }
+    .drop-zone strong { display: block; font-size: 1.05rem; color: var(--primary); margin-bottom: 4px; }
+    .drop-zone span { font-size: 0.85rem; color: var(--muted); }
+    input[type="file"] { display: none; }
+
+    textarea {
+      width: 100%;
+      height: 110px;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 10px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-size: 0.82rem;
+      resize: vertical;
+    }
+
+    .btn-row { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+    button {
+      background: var(--primary);
+      color: #fff;
+      border: none;
+      padding: 8px 14px;
+      border-radius: 6px;
+      font-size: 0.88rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    button:hover { background: var(--primary-light); }
+    button.secondary { background: #e9ecef; color: var(--text); }
+    button.secondary:hover { background: #dee2e6; }
+    button.outline { background: transparent; border: 1px solid var(--primary); color: var(--primary); }
+    button.outline:hover { background: #f1f8f5; }
+
+    .controls-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 12px; }
+    label { display: block; font-size: 0.82rem; font-weight: 600; color: var(--muted); margin-bottom: 4px; }
+    input[type="number"], input[type="text"], select {
+      width: 100%;
+      padding: 7px 10px;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      font-size: 0.9rem;
+    }
+
+    .site-banner {
+      background: var(--info-bg);
+      border: 1px solid var(--info-border);
+      border-radius: 8px;
+      padding: 12px 16px;
+      margin-bottom: 20px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+    .site-banner .meta-title { font-weight: 700; color: var(--primary); font-size: 1rem; }
+    .site-banner .meta-sub { font-size: 0.85rem; color: #2d6a4f; }
+
+    .summary-strip {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+      gap: 12px;
+      margin-bottom: 20px;
+    }
+    .stat-box { background: #f8f9fa; border: 1px solid var(--border); border-radius: 8px; padding: 12px; text-align: center; }
+    .stat-box .val { font-size: 1.35rem; font-weight: 700; color: var(--primary); }
+    .stat-box .lbl { font-size: 0.78rem; color: var(--muted); text-transform: uppercase; letter-spacing: 0.03em; }
+
+    table { width: 100%; border-collapse: collapse; font-size: 0.86rem; }
+    th { background: #f1f3f5; text-align: left; padding: 9px 8px; border-bottom: 2px solid var(--border); color: var(--primary); position: sticky; top: 0; }
+    td { padding: 7px 8px; border-bottom: 1px solid #e9ecef; vertical-align: middle; }
+    tr:hover { background: #f8f9fa; }
+    tr.autofilled td.seed-cell { background: #fff9db; }
+    .table-wrap { max-height: 540px; overflow-y: auto; border: 1px solid var(--border); border-radius: 8px; }
+    td input[type="number"], td select { padding: 4px 6px; font-size: 0.84rem; }
+    .num { text-align: right; font-variant-numeric: tabular-nums; }
+    .pill { display: inline-block; padding: 2px 7px; border-radius: 4px; font-size: 0.75rem; font-weight: 600; }
+    .pill-forb { background: #e7f5ff; color: #1864ab; }
+    .pill-sedge { background: #e6fcf5; color: #087f5b; }
+    .pill-grass { background: #fff4e6; color: #d9480f; }
+    .pill-woody { background: #f3f0ff; color: #5f3dc4; }
+    .pill-excl { background: #f1f3f5; color: #495057; }
+    .note-box { background: var(--warn-bg); border: 1px solid var(--warn-border); padding: 10px 14px; border-radius: 6px; font-size: 0.84rem; margin-top: 12px; }
+  </style>
 </head>
 <body>
-
-<header>
-  <div>
-    <h1>ESD Native Seed Mix &amp; Woody Planting Calculator (v2)</h1>
-    <p>Direct Excel Columns D–F Paste Support &bull; Automated SAF Engine, Missing Seed-Count Lookup &amp; 40 Seeds/Sq Ft Normalizer</p>
-  </div>
-  <div class="btn-row" style="margin:0;">
-    <button class="secondary" onclick="addBlankRow()">+ Add Species Row</button>
-    <button onclick="exportCSV()">Export Planting Plan (.CSV)</button>
-  </div>
-</header>
-
 <div class="container">
+  <header>
+    <div>
+      <h1>ESD Native Seed Mix & Woody Planting Calculator</h1>
+      <p>Drop-in Excel (.xlsx / .xls) & Tabular Ecological Site Processor • Automated SAF Rule Engine</p>
+    </div>
+    <span class="badge">v3.0 — Direct Excel & Batch Drop</span>
+  </header>
 
-  <div class="grid-top">
+  <div class="site-banner">
+    <div>
+      <div class="meta-title" id="siteTitleDisplay">Ecological Site: MLRA 104 — Organic Sedge Meadow (Sample Dataset)</div>
+      <div class="meta-sub" id="siteSubDisplay">Source: Built-in Sample • Ready for .xlsx / .xls drag-and-drop</div>
+    </div>
+    <div id="batchSelectorWrap" style="display:none; min-width: 260px;">
+      <label for="batchSelect">Loaded Workbook / Site:</label>
+      <select id="batchSelect"></select>
+    </div>
+  </div>
+
+  <div class="grid-2">
+    <!-- BOX 1: Drop Excel File or Paste -->
     <div class="card">
-      <h2>
-        <span>1. Drop-In Data Input (Copy &amp; Paste Columns D–F from Excel)</span>
-        <button class="secondary" style="padding:4px 9px; font-size:0.76rem;" onclick="loadSampleData()">Reset Sample (R104XY001IA)</button>
-      </h2>
-      <textarea id="pasteInput" placeholder="Select Columns D, E, and F in your Excel database (Species Name [accepted alternative], Seeds/Oz, Rel Frq) from Row 9 down to the last species row, copy (Ctrl+C), and paste (Ctrl+V) here...&#10;&#10;Also accepts Columns B–F if you select from Taxon across to Rel Frq!"></textarea>
+      <h2>1. Drop Excel Workbook (.xlsx / .xls) or Paste Columns D–F</h2>
+      <div class="drop-zone" id="dropZone">
+        <strong>📂 Drag & Drop Excel File(s) Here (or Click to Browse)</strong>
+        <span>Automatically reads filename for MLRA/ESD title and extracts Columns D–F across Herbaceous, Shrubs, Trees & Saplings tabs.</span>
+        <input type="file" id="fileInput" accept=".xlsx,.xls,.csv,.tsv,.txt" multiple />
+      </div>
+
+      <label for="pasteBox">Or Paste Spreadsheet Rows (Columns D–F: Species Name | Seeds/Oz | Rel Frq):</label>
+      <textarea id="pasteBox" placeholder="Paste rows directly from Excel or drop a file above..."></textarea>
+
       <div class="btn-row">
-        <button onclick="parsePastedText()">Process Pasted Data</button>
-        <label class="file-label" for="csvFile">Upload .CSV File</label>
-        <input type="file" id="csvFile" accept=".csv,.tsv,.txt" onchange="handleFileUpload(event)">
-        <span class="note" style="margin:0;">Handles blank Seeds/Oz cells, comma-formatted numbers, and optional header rows.</span>
+        <button id="processPasteBtn">Process Pasted Text</button>
+        <button class="secondary" id="loadSampleBtn">Reload MLRA 104 Sample</button>
+        <button class="outline" id="clearBtn">Clear</button>
       </div>
     </div>
 
+    <!-- BOX 2: Rule & Allocation Controls -->
     <div class="card">
-      <h2>2. Hydrology Preset &amp; Mix Parameters</h2>
-      <div class="controls-grid">
-        <div class="field">
-          <label>Community Hydrology Preset</label>
-          <select id="presetSelect" onchange="applyPreset()">
-            <option value="sedge">Organic Sedge Meadow / Fen (60% Forb / 30% Sedge / 10% Grass)</option>
-            <option value="wetprairie">Southern Wet Prairie (60% Forb / 20% Sedge / 20% Grass)</option>
-            <option value="mesic">Mesic / Dry-Mesic Prairie (55% Forb / 15% Sedge / 30% Grass)</option>
-            <option value="custom">Custom Functional Split</option>
+      <h2>2. Mix Targets & Hydrology Allocation Presets</h2>
+      <div class="controls-grid" style="margin-bottom: 12px;">
+        <div>
+          <label for="presetSelect">Community Hydrology Preset</label>
+          <select id="presetSelect">
+            <option value="60,30,10" selected>Sedge Meadow / Fen (60% F / 30% S / 10% G)</option>
+            <option value="60,20,20">Wet Prairie (60% F / 20% S / 20% G)</option>
+            <option value="55,15,30">Mesic / Dry-Mesic Prairie (55% F / 15% S / 30% G)</option>
+            <option value="50,10,40">Savanna / Woodland Edge (50% F / 10% S / 40% G)</option>
           </select>
         </div>
-        <div class="field">
-          <label>Target Herbaceous Seeding Rate (Seeds / Sq Ft)</label>
-          <input type="number" id="targetRate" value="40" min="1" max="200" step="1" onchange="recalculate()">
+        <div>
+          <label for="targetSeedsInput">Total Target Seeds / Sq Ft</label>
+          <input type="number" id="targetSeedsInput" value="40" min="5" max="150" step="1" />
+        </div>
+        <div>
+          <label for="maxSpeciesSeedsInput">Single-Species Ceiling (Seeds/Sq Ft)</label>
+          <input type="number" id="maxSpeciesSeedsInput" value="3.0" min="0.5" max="20" step="0.25" />
         </div>
       </div>
 
-      <div class="split-bar">
-        <div class="field">
-          <label>Forbs Target (%)</label>
-          <input type="number" id="pctForb" value="60" min="0" max="100" onchange="onSplitChange()">
+      <div class="controls-grid" style="margin-bottom: 12px;">
+        <div>
+          <label for="forbPctInput">Forbs %</label>
+          <input type="number" id="forbPctInput" value="60" min="0" max="100" />
         </div>
-        <div class="field">
-          <label>Sedges &amp; Rushes (%)</label>
-          <input type="number" id="pctSedge" value="30" min="0" max="100" onchange="onSplitChange()">
+        <div>
+          <label for="sedgePctInput">Sedges & Rushes %</label>
+          <input type="number" id="sedgePctInput" value="30" min="0" max="100" />
         </div>
-        <div class="field">
-          <label>Grasses (%)</label>
-          <input type="number" id="pctGrass" value="10" min="0" max="100" onchange="onSplitChange()">
+        <div>
+          <label for="grassPctInput">Grasses %</label>
+          <input type="number" id="grassPctInput" value="10" min="0" max="100" />
         </div>
       </div>
 
-      <div class="controls-grid" style="margin-top:10px;">
-        <div class="field">
-          <label>Single-Species Ceiling (Max Seeds / Sq Ft)</label>
-          <input type="number" id="maxCeiling" value="3.0" min="0.5" max="20" step="0.25" onchange="recalculate()">
+      <div class="controls-grid">
+        <div>
+          <label for="esdTitleInput">Editable ESD / MLRA Export Title</label>
+          <input type="text" id="esdTitleInput" value="MLRA104_Organic-Sedge-Meadow" />
         </div>
-        <div class="field">
-          <label>Target Woody Canopy Cover (%)</label>
-          <input type="number" id="woodyCoverPct" value="5" min="0" max="40" step="1" onchange="recalculate()">
+        <div style="display:flex; align-items:flex-end; gap:8px;">
+          <button id="exportCsvBtn" style="width:100%;">⬇ Export Planting Plan CSV</button>
         </div>
       </div>
-      <div id="splitAlert" class="alert"></div>
     </div>
   </div>
 
-  <div class="kpi-row">
-    <div class="kpi">
-      <div class="lbl">Total Herbaceous Rate</div>
-      <div class="val" id="kpiSeeds">40.00</div>
-      <div class="sub">seeds / sq ft (<span id="kpiCount">0</span> seeded spp.)</div>
-    </div>
-    <div class="kpi">
-      <div class="lbl">Total PLS Weight / Acre</div>
-      <div class="val" id="kpiLbs">0.00 lbs</div>
-      <div class="sub" id="kpiOz">0.00 PLS oz / acre</div>
-    </div>
-    <div class="kpi">
-      <div class="lbl">Forb Allocation</div>
-      <div class="val" id="kpiForb">24.00</div>
-      <div class="sub">seeds/sq ft (<span id="kpiForbOz">0.00</span> oz/ac)</div>
-    </div>
-    <div class="kpi">
-      <div class="lbl">Sedge / Rush Allocation</div>
-      <div class="val" id="kpiSedge">12.00</div>
-      <div class="sub">seeds/sq ft (<span id="kpiSedgeOz">0.00</span> oz/ac)</div>
-    </div>
-    <div class="kpi">
-      <div class="lbl">Grass Allocation</div>
-      <div class="val" id="kpiGrass">4.00</div>
-      <div class="sub">seeds/sq ft (<span id="kpiGrassOz">0.00</span> oz/ac)</div>
-    </div>
+  <!-- Summary Metrics -->
+  <div class="summary-strip">
+    <div class="stat-box"><div class="val" id="statTotalSeeds">40.00</div><div class="lbl">Target Seeds / Sq Ft</div></div>
+    <div class="stat-box"><div class="val" id="statTotalOz">0.00</div><div class="lbl">Total PLS Oz / Acre</div></div>
+    <div class="stat-box"><div class="val" id="statTotalLbs">0.00</div><div class="lbl">Total PLS Lbs / Acre</div></div>
+    <div class="stat-box"><div class="val" id="statSpeciesCount">0</div><div class="lbl">Seeded Species</div></div>
+    <div class="stat-box"><div class="val" id="statWoodyStems">0</div><div class="lbl">Est. Live Woody Stems/Ac</div></div>
   </div>
 
+  <!-- Editable Herbaceous Calculator Table -->
   <div class="card">
-    <h2>
-      <span>3. Editable Herbaceous Seed Mix Table (Click Any Cell to Override SAF, Group, or Seeds/Oz)</span>
-      <span style="font-size:0.78rem; font-weight:400; color:var(--muted);">Auto-filled Seeds/Oz values are flagged in amber</span>
-    </h2>
+    <h2>3. Editable Herbaceous Seed Mix Table (Click SAF, Group, or Seeds/Oz to Override)</h2>
     <div class="table-wrap">
       <table>
         <thead>
           <tr>
             <th>Scientific Name</th>
-            <th>Common Name</th>
-            <th>Functional Group</th>
-            <th>Empirical Rel Frq</th>
-            <th>SAF Multiplier</th>
-            <th>Adj. Score</th>
-            <th>Target Seeds/Sq Ft</th>
-            <th>Seeds / Oz</th>
-            <th>PLS Oz / Acre</th>
-            <th>PLS Lbs / Acre</th>
-            <th></th>
+            <th>Group</th>
+            <th class="num">Empirical Rel Frq</th>
+            <th class="num">SAF Multiplier</th>
+            <th class="num">Seeds / Sq Ft</th>
+            <th class="num">Seeds / Oz</th>
+            <th class="num">PLS Oz / Acre</th>
+            <th class="num">PLS Lbs / Acre</th>
           </tr>
         </thead>
-        <tbody id="mixBody"></tbody>
+        <tbody id="herbTableBody"></tbody>
       </table>
+    </div>
+    <div class="note-box">
+      <strong>Note:</strong> Rows highlighted in light yellow had blank <code>Seeds/Oz</code> cells in the input file and were auto-populated from the Midwestern Native Seed Reference Dictionary (Prairie Moon / UNI Tallgrass Prairie Center / USDA NRCS).
     </div>
   </div>
 
-  <div class="woody-box">
-    <h2>4. Non-Seeded Field Taxa &amp; Live Woody / Rhizome Planting Schedule</h2>
-    <p class="note" style="margin-top:0; margin-bottom:10px;">Spore-bearing ferns/horsetails and woody shrubs/vines detected in the dataset are automatically separated from the drill mix and routed below.</p>
-    <div class="table-wrap" style="background:#fff;">
+  <!-- Non-Seeded & Live Woody Planting Table -->
+  <div class="card">
+    <h2>4. Non-Seeded Taxa & Live Woody Planting Density Schedule (Outside 40 Seeds/Sq Ft Mix)</h2>
+    <div class="table-wrap">
       <table>
         <thead>
           <tr>
             <th>Scientific Name</th>
-            <th>Common Name</th>
             <th>Category</th>
-            <th>Empirical Rel Frq</th>
-            <th>Recommended Installation Method &amp; Density</th>
+            <th class="num">Empirical Rel Frq</th>
+            <th>Recommended Restoration Action & Density</th>
           </tr>
         </thead>
-        <tbody id="woodyBody"></tbody>
+        <tbody id="woodyTableBody"></tbody>
       </table>
     </div>
   </div>
-
-  <details class="config-drawer">
-    <summary>Team Architecture &amp; Editing Guide (How to Customize Rules in GitHub)</summary>
-    <p class="note">This prototype (v2) natively parses Columns D–F (<code>Species Name (accepted alternative)</code>, <code>Seeds/Oz</code>, <code>Rel Frq</code>) as well as Columns B–F from your Excel ESD database sheets. To edit default SAF multipliers or add species to <code>SEED_DICTIONARY</code>, open <code>index.html</code> in your GitHub repository and edit the <code>CONFIG</code> block near the top of the <code>&lt;script&gt;</code> section.</p>
-  </details>
-
 </div>
 
 <script>
-// ============================================================================
-// EDITABLE CONFIGURATION & LOOKUP DICTIONARIES FOR TEAM REVIEW (v2)
-// ============================================================================
-
+/**
+ * ============================================================================
+ * EDITABLE TEAM CONFIGURATION & LOOKUP DICTIONARY
+ * Teams can edit species defaults, SAF multipliers, and exclusion genera below.
+ * ============================================================================
+ */
 const CONFIG = {
-  // Genera automatically excluded from herbaceous seed drill & routed to live/rhizome notes
-  SPORE_GENERA: ["equisetum", "thelypteris", "onoclea", "dryopteris", "osmunda", "athyrium", "pteridium"],
-  WOODY_GENERA: ["salix", "cornus", "populus", "rubus", "rosa", "lonicera", "spiraea", "betula", "quercus", "ribes", "viburnum", "rhus", "amorpha", "ceanothus", "corylus", "prunus"],
-  INVASIVE_OR_MONOTYPE_TAXA: ["typha latifolia", "typha angustifolia", "phalaris arundinacea", "calystegia sepium", "phragmites australis"],
+  // Spore-bearing genera automatically excluded from commercial seed mix
+  SPORE_GENERA: ["equisetum", "thelypteris", "onoclea", "dryopteris", "osmunda", "athyrium", "adiantum", "matteuccia"],
 
-  // Automated SAF defaults by taxon (lowercase scientific name)
-  SAF_OVERRIDES: {
-    // Sedges & Rushes
-    "carex stricta": 1.30,
-    "carex buxbaumii": 1.30,
-    "carex prairea": 1.25,
-    "carex interior": 1.15,
-    "carex lasiocarpa": 1.15,
-    "carex umbellata": 1.20,
-    "carex bicknellii": 1.15,
-    "carex brevior": 1.00,
-    "carex tribuloides": 0.90,
-    "eleocharis elliptica": 1.10,
-    "schoenoplectus acutus": 1.00,
-    "scirpus atrovirens": 0.80,
+  // Woody genera routed to live stem / plug planting schedule
+  WOODY_GENERA: ["salix", "cornus", "spiraea", "rubus", "rosa", "lonicera", "amorpha", "rhus", "ceonothus", "ceanothus", "corylus", "prunus", "quercus", "populus", "betula", "viburnum", "ribes", "sambucus"],
 
-    // Grasses (Wet & Upland)
-    "calamagrostis canadensis": 0.45,
-    "spartina pectinata": 0.25,
-    "andropogon gerardii": 0.35,
-    "sorghastrum nutans": 0.50,
-    "panicum virgatum": 0.45,
-    "schizachyrium scoparium": 0.85,
-    "bouteloua curtipendula": 0.90,
-    "sporobolus heterolepis": 1.35,
-    "sporobolus compositus": 0.65,
-    "stipa spartea": 1.15,
-    "hesperostipa spartea": 1.15,
-    "dichanthelium leibergii": 1.25,
-    "dichanthelium acuminatum": 1.05,
-    "dichanthelium oligosanthes": 1.05,
-    "muhlenbergia glomerata": 0.85,
-    "muhlenbergia mexicana": 0.70,
-    "leersia oryzoides": 0.50,
+  // Aggressive / invasive / monotype risk taxa zeroed out (SAF = 0)
+  EXCLUDED_TAXA: [
+    "typha latifolia", "typha angustifolia", "typha x glauca",
+    "phalaris arundinacea", "phragmites australis",
+    "calystegia sepium", "polygonum amphibium", "persicaria amphibia",
+    "sium suave", "populus tremuloides"
+  ],
 
-    // Forbs (Wet & Upland)
-    "parnassia glauca": 1.25,
-    "valeriana edulis": 1.25,
-    "oligoneuron riddellii": 1.25,
-    "solidago riddellii": 1.25,
-    "pedicularis lanceolata": 1.30,
-    "lobelia kalmii": 1.30,
-    "caltha palustris": 1.25,
-    "phlox maculata": 1.20,
-    "coreopsis palmata": 1.10,
-    "helianthus pauciflorus": 0.75,
-    "zizia aptera": 1.15,
-    "zizia aurea": 1.05,
-    "lithospermum canescens": 1.30,
-    "symphyotrichum laeve": 1.00,
-    "liatris cylindracea": 1.25,
-    "echinacea pallida": 1.15,
-    "echinacea angustifolia": 1.15,
-    "symphyotrichum ericoides": 0.75,
-    "viola pedatifida": 1.25,
-    "prenanthes racemosa": 1.20,
-    "comandra umbellata": 1.25,
-    "ratibida pinnata": 0.85,
-    "symphyotrichum oolentangiense": 1.05,
-    "antennaria plantaginifolia": 1.05,
-    "cirsium altissimum": 0.75,
-    "helianthus occidentalis": 0.90,
-    "sisyrinchium campestre": 1.20,
-    "symphyotrichum puniceum": 0.55,
-    "aster puniceus": 0.55,
-    "solidago gigantea": 0.45,
-    "solidago canadensis": 0.30,
-    "helianthus grosseserratus": 0.50,
-    "euthamia graminifolia": 0.65,
-    "polygonum sagittatum": 0.40,
-    "anemone canadensis": 0.65
-  },
+  // Reference dictionary: [Group ('Forb'|'Sedge'|'Grass'), SeedsPerOz, DefaultSAF]
+  SPECIES_DB: {
+    // Sedges, Rushes & Bulrushes
+    "carex stricta": ["Sedge", 53000, 1.30],
+    "carex tribuloides": ["Sedge", 120000, 0.90],
+    "eleocharis elliptica": ["Sedge", 78000, 1.10],
+    "schoenoplectus acutus": ["Sedge", 12900, 1.00],
+    "carex prairea": ["Sedge", 84000, 1.25],
+    "carex interior": ["Sedge", 39000, 1.15],
+    "carex lasiocarpa": ["Sedge", 19000, 1.15],
+    "carex buxbaumii": ["Sedge", 14500, 1.30],
+    "carex suberecta": ["Sedge", 70874, 1.10],
+    "carex aquatilis": ["Sedge", 43000, 1.10],
+    "carex bebbii": ["Sedge", 34000, 1.10],
+    "carex echinata": ["Sedge", 49000, 1.10],
+    "carex sartwellii": ["Sedge", 41000, 1.10],
+    "scirpus atrovirens": ["Sedge", 460000, 0.80],
+    "carex pellita": ["Sedge", 28125, 0.90],
+    "carex tetanica": ["Sedge", 25000, 1.30],
+    "carex umbellata": ["Sedge", 22000, 1.20],
+    "carex bicknellii": ["Sedge", 17000, 1.20],
+    "carex brevior": ["Sedge", 29000, 1.00],
+    "carex vulpinoidea": ["Sedge", 100000, 0.85],
+    "carex hystericina": ["Sedge", 30000, 1.00],
+    "carex stipata": ["Sedge", 34000, 0.95],
+    "eleocharis compressa": ["Sedge", 68750, 1.30],
+    "juncus arcticus": ["Sedge", 500000, 1.00],
+    "juncus tenuis": ["Sedge", 1000000, 0.80],
+    "schoenoplectus tabernaemontani": ["Sedge", 31000, 0.95],
 
-  // Standard Midwestern Vendor Seeds/Oz Lookup (Prairie Moon / UNI TPC / USDA NRCS)
-  SEED_DICTIONARY: {
     // Grasses
-    "calamagrostis canadensis": { seedsPerOz: 280000, group: "Grass", common: "Bluejoint" },
-    "muhlenbergia glomerata": { seedsPerOz: 225000, group: "Grass", common: "Marsh muhly" },
-    "muhlenbergia mexicana": { seedsPerOz: 175000, group: "Grass", common: "Leafy satin grass" },
-    "glyceria striata": { seedsPerOz: 160000, group: "Grass", common: "Fowl manna grass" },
-    "poa palustris": { seedsPerOz: 130000, group: "Grass", common: "Fowl bluegrass" },
-    "leersia oryzoides": { seedsPerOz: 34000, group: "Grass", common: "Rice cutgrass" },
-    "andropogon gerardii": { seedsPerOz: 10000, group: "Grass", common: "Big bluestem" },
-    "sorghastrum nutans": { seedsPerOz: 12000, group: "Grass", common: "Indian grass" },
-    "panicum virgatum": { seedsPerOz: 14000, group: "Grass", common: "Switchgrass" },
-    "spartina pectinata": { seedsPerOz: 15000, group: "Grass", common: "Prairie cordgrass" },
-    "schizachyrium scoparium": { seedsPerOz: 15000, group: "Grass", common: "Little bluestem" },
-    "bouteloua curtipendula": { seedsPerOz: 6000, group: "Grass", common: "Sideoats grama" },
-    "sporobolus heterolepis": { seedsPerOz: 16000, group: "Grass", common: "Prairie dropseed" },
-    "sporobolus compositus": { seedsPerOz: 30000, group: "Grass", common: "Rough dropseed" },
-    "stipa spartea": { seedsPerOz: 680, group: "Grass", common: "Porcupine grass" },
-    "hesperostipa spartea": { seedsPerOz: 680, group: "Grass", common: "Porcupine grass" },
-    "dichanthelium leibergii": { seedsPerOz: 14000, group: "Grass", common: "Leiberg's panic grass" },
-    "dichanthelium acuminatum": { seedsPerOz: 60000, group: "Grass", common: "Woolly panic grass" },
-    "dichanthelium oligosanthes": { seedsPerOz: 10500, group: "Grass", common: "Scribner's panic grass" },
+    "calamagrostis canadensis": ["Grass", 280000, 0.45],
+    "muhlenbergia glomerata": ["Grass", 225000, 0.85],
+    "poa palustris": ["Grass", 130000, 0.80],
+    "muhlenbergia mexicana": ["Grass", 175000, 0.70],
+    "glyceria striata": ["Grass", 160000, 0.85],
+    "leersia oryzoides": ["Grass", 34000, 0.50],
+    "andropogon gerardii": ["Grass", 10000, 0.30],
+    "sorghastrum nutans": ["Grass", 11000, 0.50],
+    "spartina pectinata": ["Grass", 15000, 0.25],
+    "panicum virgatum": ["Grass", 16250, 0.40],
+    "sporobolus heterolepis": ["Grass", 15625, 1.40],
+    "schizachyrium scoparium": ["Grass", 15000, 0.85],
+    "bouteloua curtipendula": ["Grass", 6000, 0.90],
+    "hesperostipa spartea": ["Grass", 700, 1.15],
+    "stipa spartea": ["Grass", 700, 1.15],
+    "elymus canadensis": ["Grass", 5200, 0.75],
+    "koeleria macrantha": ["Grass", 120000, 1.15],
+    "dichanthelium oligosanthes": ["Grass", 18000, 1.10],
 
-    // Sedges & Rushes
-    "carex umbellata": { seedsPerOz: 14000, group: "Sedge/Rush", common: "Umbrella sedge" },
-    "carex bicknellii": { seedsPerOz: 17000, group: "Sedge/Rush", common: "Bicknell's sedge" },
-    "carex brevior": { seedsPerOz: 29000, group: "Sedge/Rush", common: "Plains oval sedge" },
-    "carex stricta": { seedsPerOz: 53000, group: "Sedge/Rush", common: "Tussock sedge" },
-    "carex tribuloides": { seedsPerOz: 120000, group: "Sedge/Rush", common: "Blunt broom sedge" },
-    "eleocharis elliptica": { seedsPerOz: 78000, group: "Sedge/Rush", common: "Elliptic spikerush" },
-    "schoenoplectus acutus": { seedsPerOz: 12900, group: "Sedge/Rush", common: "Hardstem bulrush" },
-    "carex prairea": { seedsPerOz: 84000, group: "Sedge/Rush", common: "Prairie sedge" },
-    "carex interior": { seedsPerOz: 39000, group: "Sedge/Rush", common: "Inland sedge" },
-    "carex lasiocarpa": { seedsPerOz: 19000, group: "Sedge/Rush", common: "Wiregrass sedge" },
-    "carex buxbaumii": { seedsPerOz: 14500, group: "Sedge/Rush", common: "Buxbaum's sedge" },
-    "carex suberecta": { seedsPerOz: 70874, group: "Sedge/Rush", common: "Prairie straw sedge" },
-    "carex aquatilis": { seedsPerOz: 43000, group: "Sedge/Rush", common: "Water sedge" },
-    "carex bebbii": { seedsPerOz: 34000, group: "Sedge/Rush", common: "Bebb's oval sedge" },
-    "carex echinata": { seedsPerOz: 49000, group: "Sedge/Rush", common: "Star sedge" },
-    "carex sartwellii": { seedsPerOz: 41000, group: "Sedge/Rush", common: "Sartwell's sedge" },
-    "carex pellita": { seedsPerOz: 28000, group: "Sedge/Rush", common: "Woolly sedge" },
-    "scirpus atrovirens": { seedsPerOz: 460000, group: "Sedge/Rush", common: "Dark-green bulrush" },
-
-    // Forbs (Wet & Upland)
-    "coreopsis palmata": { seedsPerOz: 10000, group: "Forb", common: "Prairie coreopsis" },
-    "helianthus pauciflorus": { seedsPerOz: 5313, group: "Forb", common: "Stiff sunflower" },
-    "zizia aptera": { seedsPerOz: 12000, group: "Forb", common: "Heart-leaved golden Alexanders" },
-    "zizia aurea": { seedsPerOz: 11000, group: "Forb", common: "Golden Alexanders" },
-    "lithospermum canescens": { seedsPerOz: 1000, group: "Forb", common: "Hoary puccoon" },
-    "symphyotrichum laeve": { seedsPerOz: 55000, group: "Forb", common: "Smooth blue aster" },
-    "liatris cylindracea": { seedsPerOz: 14000, group: "Forb", common: "Cylindrical blazing star" },
-    "echinacea pallida": { seedsPerOz: 5200, group: "Forb", common: "Pale purple coneflower" },
-    "symphyotrichum ericoides": { seedsPerOz: 200000, group: "Forb", common: "Heath aster" },
-    "viola pedatifida": { seedsPerOz: 28000, group: "Forb", common: "Prairie violet" },
-    "echinacea angustifolia": { seedsPerOz: 7000, group: "Forb", common: "Narrow-leaved coneflower" },
-    "prenanthes racemosa": { seedsPerOz: 20000, group: "Forb", common: "Glaucous white lettuce" },
-    "comandra umbellata": { seedsPerOz: 11200, group: "Forb", common: "Bastard toadflax" },
-    "symphyotrichum oolentangiense": { seedsPerOz: 70000, group: "Forb", common: "Sky-blue aster" },
-    "antennaria plantaginifolia": { seedsPerOz: 275000, group: "Forb", common: "Pussytoes" },
-    "cirsium altissimum": { seedsPerOz: 6500, group: "Forb", common: "Tall thistle" },
-    "helianthus occidentalis": { seedsPerOz: 14000, group: "Forb", common: "Western sunflower" },
-    "sisyrinchium campestre": { seedsPerOz: 45000, group: "Forb", common: "Prairie blue-eyed grass" },
-    "parnassia glauca": { seedsPerOz: 300000, group: "Forb", common: "Grass-of-Parnassus" },
-    "valeriana edulis": { seedsPerOz: 22000, group: "Forb", common: "Edible valerian" },
-    "campanula aparinoides": { seedsPerOz: 43750, group: "Forb", common: "Marsh bellflower" },
-    "doellingeria umbellata": { seedsPerOz: 67000, group: "Forb", common: "Flat-topped aster" },
-    "symphyotrichum puniceum": { seedsPerOz: 80000, group: "Forb", common: "Swamp aster" },
-    "oligoneuron riddellii": { seedsPerOz: 80000, group: "Forb", common: "Riddell's goldenrod" },
-    "fragaria virginiana": { seedsPerOz: 83000, group: "Forb", common: "Wild strawberry" },
-    "lysimachia quadriflora": { seedsPerOz: 90000, group: "Forb", common: "Prairie loosestrife" },
-    "oxypolis rigidior": { seedsPerOz: 14600, group: "Forb", common: "Cowbane" },
-    "phlox maculata": { seedsPerOz: 11000, group: "Forb", common: "Wild sweet William" },
-    "lycopus uniflorus": { seedsPerOz: 220000, group: "Forb", common: "Northern bugleweed" },
-    "solidago gigantea": { seedsPerOz: 250000, group: "Forb", common: "Giant goldenrod" },
-    "scutellaria galericulata": { seedsPerOz: 140000, group: "Forb", common: "Marsh skullcap" },
-    "pycnanthemum virginianum": { seedsPerOz: 220000, group: "Forb", common: "Mountain mint" },
-    "galium labradoricum": { seedsPerOz: 120000, group: "Forb", common: "Northern bog bedstraw" },
-    "lobelia siphilitica": { seedsPerOz: 500000, group: "Forb", common: "Great blue lobelia" },
-    "thalictrum dasycarpum": { seedsPerOz: 11000, group: "Forb", common: "Tall meadow-rue" },
-    "euthamia graminifolia": { seedsPerOz: 350000, group: "Forb", common: "Grass-leaved goldenrod" },
-    "helianthus grosseserratus": { seedsPerOz: 15000, group: "Forb", common: "Sawtooth sunflower" },
-    "pedicularis lanceolata": { seedsPerOz: 44000, group: "Forb", common: "Swamp lousewort" },
-    "lycopus americanus": { seedsPerOz: 130000, group: "Forb", common: "Water horehound" },
-    "caltha palustris": { seedsPerOz: 26000, group: "Forb", common: "Marsh marigold" },
-    "potentilla palustris": { seedsPerOz: 7200, group: "Forb", common: "Marsh cinquefoil" },
-    "monarda fistulosa": { seedsPerOz: 70000, group: "Forb", common: "Wild bergamot" },
-    "prunella vulgaris": { seedsPerOz: 41750, group: "Forb", common: "Self-heal" },
-    "lythrum alatum": { seedsPerOz: 3000000, group: "Forb", common: "Winged loosestrife" },
-    "rudbeckia hirta": { seedsPerOz: 92000, group: "Forb", common: "Black-eyed Susan" },
-    "polygonum sagittatum": { seedsPerOz: 7813, group: "Forb", common: "Arrow-leaved tearthumb" },
-    "anemone canadensis": { seedsPerOz: 8000, group: "Forb", common: "Canada anemone" },
-    "lobelia kalmii": { seedsPerOz: 850000, group: "Forb", common: "Kalm's lobelia" },
-    "solidago canadensis": { seedsPerOz: 287500, group: "Forb", common: "Canada goldenrod" },
-    "asclepias incarnata": { seedsPerOz: 4800, group: "Forb", common: "Swamp milkweed" },
-    "eupatorium perfoliatum": { seedsPerOz: 160000, group: "Forb", common: "Common boneset" },
-    "eutrochium maculatum": { seedsPerOz: 95000, group: "Forb", common: "Spotted Joe-Pye weed" },
-    "galium boreale": { seedsPerOz: 70000, group: "Forb", common: "Northern bedstraw" },
-    "ratibida pinnata": { seedsPerOz: 30000, group: "Forb", common: "Gray-headed coneflower" },
-    "symphyotrichum novae-angliae": { seedsPerOz: 66000, group: "Forb", common: "New England aster" },
-    "verbena hastata": { seedsPerOz: 93000, group: "Forb", common: "Blue vervain" },
-
-    // Woody (for Common Name lookup when routed to Woody table)
-    "amorpha canescens": { seedsPerOz: 16000, group: "Woody", common: "Leadplant" },
-    "rhus glabra": { seedsPerOz: 3736, group: "Woody", common: "Smooth sumac" },
-    "salix candida": { seedsPerOz: 0, group: "Woody", common: "Sageleaf willow" },
-    "salix petiolaris": { seedsPerOz: 0, group: "Woody", common: "Meadow willow" },
-    "salix discolor": { seedsPerOz: 0, group: "Woody", common: "Pussy willow" },
-    "spiraea alba": { seedsPerOz: 0, group: "Woody", common: "White meadowsweet" }
+    // Forbs
+    "parnassia glauca": ["Forb", 300000, 1.25],
+    "valeriana edulis": ["Forb", 22000, 1.25],
+    "campanula aparinoides": ["Forb", 43750, 1.10],
+    "doellingeria umbellata": ["Forb", 67000, 1.00],
+    "symphyotrichum puniceum": ["Forb", 80000, 0.55],
+    "oligoneuron riddellii": ["Forb", 80000, 1.25],
+    "solidago riddellii": ["Forb", 80000, 1.25],
+    "fragaria virginiana": ["Forb", 83000, 0.95],
+    "lysimachia quadriflora": ["Forb", 90000, 1.15],
+    "oxypolis rigidior": ["Forb", 14600, 1.15],
+    "phlox maculata": ["Forb", 11000, 1.20],
+    "lycopus uniflorus": ["Forb", 220000, 1.00],
+    "solidago gigantea": ["Forb", 250000, 0.45],
+    "scutellaria galericulata": ["Forb", 140000, 1.15],
+    "pycnanthemum virginianum": ["Forb", 220000, 1.05],
+    "galium labradoricum": ["Forb", 120000, 1.10],
+    "lobelia siphilitica": ["Forb", 500000, 1.10],
+    "thalictrum dasycarpum": ["Forb", 11000, 1.10],
+    "euthamia graminifolia": ["Forb", 350000, 0.65],
+    "helianthus grosseserratus": ["Forb", 15000, 0.50],
+    "pedicularis lanceolata": ["Forb", 44000, 1.30],
+    "lycopus americanus": ["Forb", 130000, 1.00],
+    "caltha palustris": ["Forb", 26000, 1.25],
+    "potentilla palustris": ["Forb", 7200, 1.15],
+    "comarum palustre": ["Forb", 7200, 1.15],
+    "monarda fistulosa": ["Forb", 70000, 1.00],
+    "prunella vulgaris": ["Forb", 41750, 1.00],
+    "lythrum alatum": ["Forb", 3000000, 1.10],
+    "rudbeckia hirta": ["Forb", 92000, 1.00],
+    "polygonum sagittatum": ["Forb", 7813, 0.40],
+    "persicaria sagittata": ["Forb", 7813, 0.40],
+    "anemone canadensis": ["Forb", 8000, 0.65],
+    "lobelia kalmii": ["Forb", 850000, 1.30],
+    "solidago canadensis": ["Forb", 287500, 0.30],
+    "asclepias incarnata": ["Forb", 4800, 1.15],
+    "eupatorium perfoliatum": ["Forb", 160000, 1.00],
+    "eutrochium maculatum": ["Forb", 95000, 1.00],
+    "galium boreale": ["Forb", 70000, 1.00],
+    "ratibida pinnata": ["Forb", 30000, 1.00],
+    "symphyotrichum novae-angliae": ["Forb", 66000, 1.00],
+    "verbena hastata": ["Forb", 93000, 1.00],
+    "symphyotrichum ericoides": ["Forb", 200000, 0.70],
+    "symphyotrichum oolentangiense": ["Forb", 80000, 1.15],
+    "coreopsis palmata": ["Forb", 10000, 1.15],
+    "dalea purpurea": ["Forb", 18000, 1.10],
+    "dalea candida": ["Forb", 19000, 1.15],
+    "zizia aurea": ["Forb", 11000, 1.05],
+    "liatris pycnostachya": ["Forb", 11000, 1.15],
+    "veronicastrum virginicum": ["Forb", 800000, 1.20],
+    "gentiana andrewsii": ["Forb", 280000, 1.30]
   }
 };
 
-// Sample dataset from MLRA 104 Organic Sedge Meadow (R104XY001IA)
 const SAMPLE_ROWS = [
-  { sci: "Parnassia glauca", com: "Grass-of-Parnassus", group: "Forb", relFrq: 0.037, saf: 1.25, seedsPerOz: 300000, autoFilled: false },
-  { sci: "Valeriana edulis", com: "Edible valerian", group: "Forb", relFrq: 0.037, saf: 1.25, seedsPerOz: 22000, autoFilled: false },
-  { sci: "Campanula aparinoides", com: "Marsh bellflower", group: "Forb", relFrq: 0.031, saf: 1.10, seedsPerOz: 43750, autoFilled: false },
-  { sci: "Doellingeria umbellata", com: "Flat-topped aster", group: "Forb", relFrq: 0.027, saf: 1.00, seedsPerOz: 67000, autoFilled: false },
-  { sci: "Symphyotrichum puniceum", com: "Swamp aster", group: "Forb", relFrq: 0.043, saf: 0.55, seedsPerOz: 80000, autoFilled: false },
-  { sci: "Oligoneuron riddellii", com: "Riddell's goldenrod", group: "Forb", relFrq: 0.018, saf: 1.25, seedsPerOz: 80000, autoFilled: true },
-  { sci: "Fragaria virginiana", com: "Wild strawberry", group: "Forb", relFrq: 0.023, saf: 0.95, seedsPerOz: 83000, autoFilled: false },
-  { sci: "Lysimachia quadriflora", com: "Prairie loosestrife", group: "Forb", relFrq: 0.017, saf: 1.15, seedsPerOz: 90000, autoFilled: false },
-  { sci: "Oxypolis rigidior", com: "Cowbane", group: "Forb", relFrq: 0.017, saf: 1.15, seedsPerOz: 14600, autoFilled: false },
-  { sci: "Phlox maculata", com: "Wild sweet William", group: "Forb", relFrq: 0.015, saf: 1.20, seedsPerOz: 11000, autoFilled: false },
-  { sci: "Lycopus uniflorus", com: "Northern bugleweed", group: "Forb", relFrq: 0.016, saf: 1.00, seedsPerOz: 220000, autoFilled: true },
-  { sci: "Solidago gigantea", com: "Giant goldenrod", group: "Forb", relFrq: 0.031, saf: 0.45, seedsPerOz: 250000, autoFilled: false },
-  { sci: "Scutellaria galericulata", com: "Marsh skullcap", group: "Forb", relFrq: 0.012, saf: 1.15, seedsPerOz: 140000, autoFilled: true },
-  { sci: "Pycnanthemum virginianum", com: "Mountain mint", group: "Forb", relFrq: 0.013, saf: 1.05, seedsPerOz: 220000, autoFilled: false },
-  { sci: "Pedicularis lanceolata", com: "Swamp lousewort", group: "Forb", relFrq: 0.008, saf: 1.30, seedsPerOz: 44000, autoFilled: false },
-  { sci: "Caltha palustris", com: "Marsh marigold", group: "Forb", relFrq: 0.006, saf: 1.25, seedsPerOz: 26000, autoFilled: false },
-  { sci: "Lobelia kalmii", com: "Kalm's lobelia", group: "Forb", relFrq: 0.003, saf: 1.30, seedsPerOz: 850000, autoFilled: true },
-  { sci: "Asclepias incarnata", com: "Swamp milkweed", group: "Forb", relFrq: 0.003, saf: 1.15, seedsPerOz: 4800, autoFilled: false },
-
-  { sci: "Carex stricta", com: "Tussock sedge", group: "Sedge/Rush", relFrq: 0.021, saf: 1.30, seedsPerOz: 53000, autoFilled: false },
-  { sci: "Carex tribuloides", com: "Blunt broom sedge", group: "Sedge/Rush", relFrq: 0.022, saf: 0.90, seedsPerOz: 120000, autoFilled: false },
-  { sci: "Eleocharis elliptica", com: "Elliptic spikerush", group: "Sedge/Rush", relFrq: 0.018, saf: 1.10, seedsPerOz: 78000, autoFilled: true },
-  { sci: "Schoenoplectus acutus", com: "Hardstem bulrush", group: "Sedge/Rush", relFrq: 0.012, saf: 1.00, seedsPerOz: 12900, autoFilled: true },
-  { sci: "Carex prairea", com: "Prairie sedge", group: "Sedge/Rush", relFrq: 0.009, saf: 1.25, seedsPerOz: 84000, autoFilled: false },
-  { sci: "Carex interior", com: "Inland sedge", group: "Sedge/Rush", relFrq: 0.006, saf: 1.15, seedsPerOz: 39000, autoFilled: false },
-  { sci: "Carex lasiocarpa", com: "Wiregrass sedge", group: "Sedge/Rush", relFrq: 0.006, saf: 1.15, seedsPerOz: 19000, autoFilled: false },
-  { sci: "Carex buxbaumii", com: "Buxbaum's sedge", group: "Sedge/Rush", relFrq: 0.003, saf: 1.30, seedsPerOz: 14500, autoFilled: false },
-
-  { sci: "Muhlenbergia glomerata", com: "Marsh muhly", group: "Grass", relFrq: 0.020, saf: 0.85, seedsPerOz: 225000, autoFilled: false },
-  { sci: "Calamagrostis canadensis", com: "Bluejoint", group: "Grass", relFrq: 0.033, saf: 0.45, seedsPerOz: 280000, autoFilled: false },
-  { sci: "Poa palustris", com: "Fowl bluegrass", group: "Grass", relFrq: 0.006, saf: 0.80, seedsPerOz: 130000, autoFilled: false },
-  { sci: "Muhlenbergia mexicana", com: "Leafy satin grass", group: "Grass", relFrq: 0.006, saf: 0.70, seedsPerOz: 175000, autoFilled: false },
-  { sci: "Glyceria striata", com: "Fowl manna grass", group: "Grass", relFrq: 0.003, saf: 0.85, seedsPerOz: 160000, autoFilled: false },
-
-  { sci: "Thelypteris palustris", com: "Eastern marsh fern", group: "Spore/Fern", relFrq: 0.051, saf: 0, seedsPerOz: 0, autoFilled: false },
-  { sci: "Onoclea sensibilis", com: "Sensitive fern", group: "Spore/Fern", relFrq: 0.055, saf: 0, seedsPerOz: 0, autoFilled: false },
-  { sci: "Equisetum arvense", com: "Field horsetail", group: "Spore/Fern", relFrq: 0.055, saf: 0, seedsPerOz: 0, autoFilled: false },
-  { sci: "Salix candida", com: "Sageleaf willow", group: "Woody", relFrq: 0.018, saf: 0, seedsPerOz: 0, autoFilled: false },
-  { sci: "Salix petiolaris", com: "Meadow willow", group: "Woody", relFrq: 0.012, saf: 0, seedsPerOz: 0, autoFilled: false },
-  { sci: "Rubus wheeleri", com: "Swamp blackberry", group: "Woody", relFrq: 0.043, saf: 0, seedsPerOz: 0, autoFilled: false },
-  { sci: "Typha latifolia", com: "Broadleaf cattail", group: "Excluded", relFrq: 0.031, saf: 0, seedsPerOz: 0, autoFilled: false }
+  { name: "Thelypteris palustris", seedsOz: null, relFrq: 0.051 },
+  { name: "Equisetum arvense", seedsOz: null, relFrq: 0.055 },
+  { name: "Onoclea sensibilis", seedsOz: null, relFrq: 0.055 },
+  { name: "Symphyotrichum puniceum", seedsOz: 80000, relFrq: 0.043 },
+  { name: "Rubus wheeleri", seedsOz: null, relFrq: 0.043 },
+  { name: "Parnassia glauca", seedsOz: 300000, relFrq: 0.037 },
+  { name: "Valeriana edulis", seedsOz: 22000, relFrq: 0.037 },
+  { name: "Calamagrostis canadensis", seedsOz: 280000, relFrq: 0.033 },
+  { name: "Campanula aparinoides", seedsOz: 43750, relFrq: 0.031 },
+  { name: "Solidago gigantea", seedsOz: 250000, relFrq: 0.031 },
+  { name: "Typha latifolia", seedsOz: 800000, relFrq: 0.031 },
+  { name: "Doellingeria umbellata", seedsOz: 67000, relFrq: 0.027 },
+  { name: "Fragaria virginiana", seedsOz: 83000, relFrq: 0.023 },
+  { name: "Helianthus grosseserratus", seedsOz: 15000, relFrq: 0.023 },
+  { name: "Carex tribuloides", seedsOz: 120000, relFrq: 0.022 },
+  { name: "Carex stricta", seedsOz: 53000, relFrq: 0.021 },
+  { name: "Muhlenbergia glomerata", seedsOz: 225000, relFrq: 0.020 },
+  { name: "Eleocharis elliptica", seedsOz: null, relFrq: 0.018 },
+  { name: "Oligoneuron riddellii", seedsOz: null, relFrq: 0.018 },
+  { name: "Euthamia graminifolia", seedsOz: 350000, relFrq: 0.018 },
+  { name: "Salix candida", seedsOz: null, relFrq: 0.018 },
+  { name: "Lysimachia quadriflora", seedsOz: 90000, relFrq: 0.017 },
+  { name: "Oxypolis rigidior", seedsOz: 14600, relFrq: 0.017 },
+  { name: "Lycopus uniflorus", seedsOz: null, relFrq: 0.016 },
+  { name: "Phlox maculata", seedsOz: 11000, relFrq: 0.015 },
+  { name: "Pycnanthemum virginianum", seedsOz: 220000, relFrq: 0.013 },
+  { name: "Schoenoplectus acutus", seedsOz: null, relFrq: 0.012 },
+  { name: "Scutellaria galericulata", seedsOz: null, relFrq: 0.012 },
+  { name: "Galium labradoricum", seedsOz: null, relFrq: 0.012 },
+  { name: "Salix petiolaris", seedsOz: null, relFrq: 0.012 },
+  { name: "Solidago canadensis", seedsOz: 287500, relFrq: 0.012 },
+  { name: "Polygonum sagittatum", seedsOz: 7813, relFrq: 0.012 },
+  { name: "Lobelia siphilitica", seedsOz: 500000, relFrq: 0.011 },
+  { name: "Thalictrum dasycarpum", seedsOz: 11000, relFrq: 0.011 },
+  { name: "Carex prairea", seedsOz: 84000, relFrq: 0.009 },
+  { name: "Pedicularis lanceolata", seedsOz: 44000, relFrq: 0.008 },
+  { name: "Lycopus americanus", seedsOz: 130000, relFrq: 0.008 },
+  { name: "Carex interior", seedsOz: 39000, relFrq: 0.006 },
+  { name: "Carex lasiocarpa", seedsOz: 19000, relFrq: 0.006 },
+  { name: "Poa palustris", seedsOz: 130000, relFrq: 0.006 },
+  { name: "Muhlenbergia mexicana", seedsOz: 175000, relFrq: 0.006 },
+  { name: "Caltha palustris", seedsOz: 26000, relFrq: 0.006 },
+  { name: "Potentilla palustris", seedsOz: 7200, relFrq: 0.006 },
+  { name: "Monarda fistulosa", seedsOz: 70000, relFrq: 0.006 },
+  { name: "Prunella vulgaris", seedsOz: 41750, relFrq: 0.006 },
+  { name: "Anemone canadensis", seedsOz: 8000, relFrq: 0.006 },
+  { name: "Lonicera dioica", seedsOz: null, relFrq: 0.006 },
+  { name: "Lythrum alatum", seedsOz: 3000000, relFrq: 0.005 },
+  { name: "Rudbeckia hirta", seedsOz: 92000, relFrq: 0.005 },
+  { name: "Carex buxbaumii", seedsOz: 14500, relFrq: 0.003 },
+  { name: "Carex suberecta", seedsOz: 70874, relFrq: 0.003 },
+  { name: "Carex aquatilis", seedsOz: 43000, relFrq: 0.003 },
+  { name: "Carex bebbii", seedsOz: 34000, relFrq: 0.003 },
+  { name: "Carex echinata", seedsOz: 49000, relFrq: 0.003 },
+  { name: "Carex sartwellii", seedsOz: 41000, relFrq: 0.003 },
+  { name: "Scirpus atrovirens", seedsOz: 460000, relFrq: 0.003 },
+  { name: "Glyceria striata", seedsOz: 160000, relFrq: 0.003 },
+  { name: "Leersia oryzoides", seedsOz: 34000, relFrq: 0.003 },
+  { name: "Lobelia kalmii", seedsOz: null, relFrq: 0.003 },
+  { name: "Asclepias incarnata", seedsOz: 4800, relFrq: 0.003 },
+  { name: "Eupatorium perfoliatum", seedsOz: 160000, relFrq: 0.003 },
+  { name: "Eutrochium maculatum", seedsOz: 95000, relFrq: 0.003 },
+  { name: "Galium boreale", seedsOz: 70000, relFrq: 0.003 },
+  { name: "Ratibida pinnata", seedsOz: 30000, relFrq: 0.003 },
+  { name: "Symphyotrichum novae-angliae", seedsOz: 66000, relFrq: 0.003 },
+  { name: "Verbena hastata", seedsOz: 93000, relFrq: 0.003 },
+  { name: "Salix discolor", seedsOz: null, relFrq: 0.005 },
+  { name: "Spiraea alba", seedsOz: null, relFrq: 0.005 }
 ];
 
-let speciesRows = [];
+let loadedWorkbooks = []; // Supports batch loading multiple .xlsx files
+let speciesItems = [];
 
-function loadSampleData() {
-  speciesRows = JSON.parse(JSON.stringify(SAMPLE_ROWS));
-  recalculate();
+function normalizeName(str) {
+  return String(str || "").trim().replace(/\s+/g, " ");
 }
 
-function classifyTaxon(sciName, rawGroup, rawSeeds) {
-  const clean = sciName.trim().toLowerCase();
-  const genus = clean.split(/\s+/)[0] || "";
-  const dict = CONFIG.SEED_DICTIONARY[clean];
+function classifySpecies(rawName, rawSeedsOz, rawRelFrq, sheetTabHint = "") {
+  const name = normalizeName(rawName);
+  const lower = name.toLowerCase();
+  const genus = lower.split(" ")[0];
+  const tabLower = String(sheetTabHint || "").toLowerCase();
 
-  if (CONFIG.SPORE_GENERA.includes(genus)) {
-    return { group: "Spore/Fern", saf: 0, seedsPerOz: 0, autoFilled: false, com: dict ? dict.common : "" };
-  }
-  if (CONFIG.WOODY_GENERA.includes(genus)) {
-    return { group: "Woody", saf: 0, seedsPerOz: 0, autoFilled: false, com: dict ? dict.common : "" };
-  }
-  if (CONFIG.INVASIVE_OR_MONOTYPE_TAXA.includes(clean)) {
-    return { group: "Excluded", saf: 0, seedsPerOz: 0, autoFilled: false, com: dict ? dict.common : "" };
-  }
+  let group = "Forb";
+  let seedsOz = rawSeedsOz && !isNaN(rawSeedsOz) && rawSeedsOz > 0 ? Number(rawSeedsOz) : null;
+  let autofilled = false;
+  let saf = 1.0;
 
-  let group = rawGroup || (dict ? dict.group : null);
-  if (!group) {
-    if (["carex", "eleocharis", "schoenoplectus", "scirpus", "juncus", "cyperus"].includes(genus)) group = "Sedge/Rush";
-    else if (["calamagrostis", "muhlenbergia", "andropogon", "sorghastrum", "spartina", "sporobolus", "poa", "glyceria", "leersia", "panicum", "elymus", "bromus", "schizachyrium", "bouteloua", "stipa", "hesperostipa", "dichanthelium"].includes(genus)) group = "Grass";
-    else group = "Forb";
-  }
-
-  const saf = CONFIG.SAF_OVERRIDES[clean] !== undefined ? CONFIG.SAF_OVERRIDES[clean] : 1.00;
-  let seedsPerOz = parseFloat(rawSeeds);
-  let autoFilled = false;
-  if (!seedsPerOz || isNaN(seedsPerOz) || seedsPerOz <= 0) {
-    if (dict && dict.seedsPerOz) {
-      seedsPerOz = dict.seedsPerOz;
-      autoFilled = true;
+  if (CONFIG.EXCLUDED_TAXA.some(ex => lower.startsWith(ex))) {
+    group = "Excluded";
+    saf = 0;
+  } else if (CONFIG.SPORE_GENERA.includes(genus)) {
+    group = "Spore/Fern";
+    saf = 0;
+  } else if (CONFIG.WOODY_GENERA.includes(genus) || tabLower.includes("shrub") || tabLower.includes("tree") || tabLower.includes("sapling")) {
+    group = "Woody";
+    saf = 0;
+  } else if (CONFIG.SPECIES_DB[lower]) {
+    const [dbGroup, dbSeeds, dbSaf] = CONFIG.SPECIES_DB[lower];
+    group = dbGroup;
+    saf = dbSaf;
+    if (!seedsOz) {
+      seedsOz = dbSeeds;
+      autofilled = true;
+    }
+  } else {
+    // Heuristic fallback by genus for uncatalogued taxa
+    if (["carex", "eleocharis", "scirpus", "schoenoplectus", "juncus", "cyperus", "eriophorum"].includes(genus)) {
+      group = "Sedge";
+      if (!seedsOz) { seedsOz = 45000; autofilled = true; }
+    } else if (["andropogon", "sorghastrum", "panicum", "schizachyrium", "bouteloua", "elymus", "muhlenbergia", "calamagrostis", "spartina", "sporobolus", "poa", "glyceria", "leersia", "bromus", "festuca", "dichanthelium", "stipa", "hesperostipa"].includes(genus)) {
+      group = "Grass";
+      if (!seedsOz) { seedsOz = 40000; autofilled = true; }
     } else {
-      seedsPerOz = 50000;
-      autoFilled = true;
+      group = "Forb";
+      if (!seedsOz) { seedsOz = 65000; autofilled = true; }
     }
   }
-  return { group, saf, seedsPerOz, autoFilled, com: dict ? dict.common : "" };
+
+  return {
+    name,
+    group,
+    relFrq: Number(rawRelFrq) || 0,
+    saf,
+    seedsOz: seedsOz || 50000,
+    autofilled,
+    seedsSqFt: 0,
+    ozAcre: 0,
+    lbsAcre: 0
+  };
 }
 
-function cleanNumber(str) {
-  if (!str) return NaN;
-  const cleaned = str.replace(/,/g, "").trim();
-  if (!cleaned || /^n\/?a$/i.test(cleaned)) return NaN;
-  return parseFloat(cleaned);
+function parseMetadataFromFilename(filename) {
+  const base = filename.replace(/\.[^/.]+$/, "");
+  const cleanTitle = base.replace(/[_-]+/g, " ").replace(/\s+/g, " ").trim();
+  const safeSlug = base.replace(/[^a-zA-Z0-9_-]+/g, "_").replace(/^_+|_+$/g, "");
+  return { cleanTitle, safeSlug };
 }
 
-function parsePastedText() {
-  const text = document.getElementById("pasteInput").value.trim();
-  if (!text) return;
-  const lines = text.split(/\r?\n/).filter(l => l.trim());
-  const parsed = [];
-
-  lines.forEach((line, idx) => {
-    // Support tab-delimited (Excel paste) or CSV (when tabs are absent)
-    const cols = line.includes("\t")
-      ? line.split("\t").map(c => c.replace(/^"|"$/g, "").trim())
-      : line.split(/,(?=(?:(?:[^"]*"){2})*[^"]*$)/).map(c => c.replace(/^"|"$/g, "").trim());
-
-    if (!cols.length) return;
-
-    // Skip header rows
-    if (idx === 0 && /taxon|species|scientific|seeds\/oz|rel\s*frq/i.test(cols.join(" "))) return;
-
-    let sci = "";
-    let com = "";
-    let rawSeeds = NaN;
-    let relFrq = NaN;
-
-    // Case A: User pasted Columns B through F (Taxon | Veg Name | Accepted Name | Seeds/Oz | Rel Frq)
-    if (/^(herbaceous|shrub|tree|sapling|graminoid|forb|fern|horsetail)$/i.test(cols[0]) && cols.length >= 4) {
-      sci = cols[2] || cols[1] || "";
-      rawSeeds = cleanNumber(cols[3]);
-      relFrq = cleanNumber(cols[4]);
+function loadRowsIntoState(rows, titleDisplay, subDisplay, slug) {
+  // Deduplicate species if same species appears on multiple tabs (keep max Rel Frq)
+  const map = new Map();
+  rows.forEach(r => {
+    const key = r.name.toLowerCase();
+    if (!map.has(key)) {
+      map.set(key, r);
+    } else {
+      const existing = map.get(key);
+      if (r.relFrq > existing.relFrq) existing.relFrq = r.relFrq;
     }
-    // Case B: Standard Columns D through F (Species Name [accepted] | Seeds/Oz | Rel Frq)
-    else {
-      sci = cols[0] || "";
-      // Skip total/summary rows
-      if (!sci || /^total/i.test(sci)) return;
-
-      if (cols.length >= 3) {
-        const val1 = cleanNumber(cols[1]);
-        const val2 = cleanNumber(cols[2]);
-
-        // Determine whether col 1 is Seeds/Oz or Common Name
-        if (isNaN(val1) && cols[1] !== "" && !/^n\/?a$/i.test(cols[1])) {
-          // Format: Scientific Name | Common Name | Rel Frq | Seeds/Oz (optional)
-          com = cols[1];
-          relFrq = val2;
-          rawSeeds = cols[3] ? cleanNumber(cols[3]) : NaN;
-        } else {
-          // Format D-F: Species Name | Seeds/Oz (may be blank) | Rel Frq
-          rawSeeds = val1;
-          relFrq = val2;
-        }
-      } else if (cols.length === 2) {
-        // 2-column paste: Species Name | Rel Frq
-        relFrq = cleanNumber(cols[1]);
-      }
-    }
-
-    if (!sci || /^total/i.test(sci)) return;
-    if (isNaN(relFrq) || relFrq <= 0) relFrq = 0.005;
-
-    const meta = classifyTaxon(sci, null, rawSeeds);
-    parsed.push({
-      sci,
-      com: com || meta.com,
-      group: meta.group,
-      relFrq,
-      saf: meta.saf,
-      seedsPerOz: meta.seedsPerOz,
-      autoFilled: meta.autoFilled
-    });
   });
-
-  if (parsed.length > 0) {
-    speciesRows = parsed;
-    recalculate();
-  }
+  speciesItems = Array.from(map.values());
+  document.getElementById("siteTitleDisplay").textContent = titleDisplay;
+  document.getElementById("siteSubDisplay").textContent = subDisplay;
+  document.getElementById("esdTitleInput").value = slug;
+  recalculateAndRender();
 }
 
-function handleFileUpload(event) {
-  const file = event.target.files[0];
-  if (!file) return;
+function parseCleanNumber(val) {
+  if (val === null || val === undefined) return NaN;
+  const cleaned = String(val).replace(/[$,%\s]/g, "").trim();
+  if (!cleaned || cleaned.toLowerCase() === "n/a" || cleaned === "-") return NaN;
+  return Number(cleaned);
+}
+
+function isSkippableRow(text) {
+  const t = String(text || "").trim().toLowerCase();
+  if (!t) return true;
+  if (t.startsWith("species name") || t === "taxon" || t === "none reported" || t.startsWith("total") || t.startsWith("sum")) return true;
+  return false;
+}
+
+/**
+ * Parses an uploaded Excel (.xlsx / .xls) workbook using SheetJS
+ * Extracts Columns D–F (indices 3, 4, 5) across Herbaceous, Shrubs, Trees, and Saplings tabs
+ */
+function handleExcelFile(file) {
   const reader = new FileReader();
   reader.onload = function(e) {
-    document.getElementById("pasteInput").value = e.target.result;
-    parsePastedText();
-  };
-  reader.readAsText(file);
-}
+    const data = new Uint8Array(e.target.result);
+    const workbook = XLSX.read(data, { type: "array" });
+    const extracted = [];
 
-function applyPreset() {
-  const val = document.getElementById("presetSelect").value;
-  if (val === "sedge") {
-    document.getElementById("pctForb").value = 60;
-    document.getElementById("pctSedge").value = 30;
-    document.getElementById("pctGrass").value = 10;
-  } else if (val === "wetprairie") {
-    document.getElementById("pctForb").value = 60;
-    document.getElementById("pctSedge").value = 20;
-    document.getElementById("pctGrass").value = 20;
-  } else if (val === "mesic") {
-    document.getElementById("pctForb").value = 55;
-    document.getElementById("pctSedge").value = 15;
-    document.getElementById("pctGrass").value = 30;
-  }
-  recalculate();
-}
+    workbook.SheetNames.forEach(sheetName => {
+      const sheet = workbook.Sheets[sheetName];
+      const matrix = XLSX.utils.sheet_to_json(sheet, { header: 1, defval: "" });
 
-function onSplitChange() {
-  document.getElementById("presetSelect").value = "custom";
-  recalculate();
-}
+      // Detect column mapping dynamically (defaults to Col D=3, Col E=4, Col F=5)
+      let nameCol = 3;
+      let seedsCol = 4;
+      let relFrqCol = 5;
+      let startRow = 0;
 
-function addBlankRow() {
-  speciesRows.unshift({ sci: "New species", com: "", group: "Forb", relFrq: 0.010, saf: 1.00, seedsPerOz: 50000, autoFilled: true });
-  recalculate();
-}
+      for (let r = 0; r < Math.min(matrix.length, 15); r++) {
+        const row = matrix[r].map(c => String(c || "").toLowerCase().trim());
+        const altIdx = row.findIndex(c => c.includes("accepted alternative"));
+        const vegIdx = row.findIndex(c => c.includes("species name"));
+        const sIdx = row.findIndex(c => c.includes("seeds/oz") || c.includes("seeds per oz"));
+        const fIdx = row.findIndex(c => c.includes("rel frq") || c.includes("relative freq"));
 
-function removeRow(index) {
-  speciesRows.splice(index, 1);
-  recalculate();
-}
-
-function updateRow(index, field, value) {
-  if (field === "sci" || field === "com" || field === "group") {
-    speciesRows[index][field] = value;
-  } else {
-    speciesRows[index][field] = parseFloat(value) || 0;
-    if (field === "seedsPerOz") speciesRows[index].autoFilled = false;
-  }
-  recalculate();
-}
-
-function recalculate() {
-  const targetRate = parseFloat(document.getElementById("targetRate").value) || 40;
-  const pctForb = parseFloat(document.getElementById("pctForb").value) || 0;
-  const pctSedge = parseFloat(document.getElementById("pctSedge").value) || 0;
-  const pctGrass = parseFloat(document.getElementById("pctGrass").value) || 0;
-  const ceiling = parseFloat(document.getElementById("maxCeiling").value) || 99;
-  const woodyPct = parseFloat(document.getElementById("woodyCoverPct").value) || 5;
-
-  const splitSum = pctForb + pctSedge + pctGrass;
-  const alertEl = document.getElementById("splitAlert");
-  if (Math.abs(splitSum - 100) > 0.01) {
-    alertEl.className = "alert warn";
-    alertEl.textContent = `Functional group split currently sums to ${splitSum}%. Adjust Forbs + Sedges + Grasses to equal 100%.`;
-  } else {
-    alertEl.className = "alert";
-    alertEl.textContent = "";
-  }
-
-  const groupTargets = {
-    "Forb": targetRate * (pctForb / 100),
-    "Sedge/Rush": targetRate * (pctSedge / 100),
-    "Grass": targetRate * (pctGrass / 100)
-  };
-
-  ["Forb", "Sedge/Rush", "Grass"].forEach(grp => {
-    const grpItems = speciesRows.filter(r => r.group === grp && r.saf > 0 && r.relFrq > 0);
-    grpItems.forEach(r => { r.adjScore = r.relFrq * r.saf; r.seedsSqFt = 0; r.locked = false; });
-
-    let remainingSeeds = groupTargets[grp];
-    for (let iter = 0; iter < 5; iter++) {
-      const unlocked = grpItems.filter(r => !r.locked);
-      const sumAdj = unlocked.reduce((acc, r) => acc + r.adjScore, 0);
-      if (sumAdj <= 0) break;
-      let anyCapped = false;
-      unlocked.forEach(r => {
-        const rawAlloc = (r.adjScore / sumAdj) * remainingSeeds;
-        if (rawAlloc > ceiling) {
-          r.seedsSqFt = ceiling;
-          r.locked = true;
-          remainingSeeds -= ceiling;
-          anyCapped = true;
-        } else {
-          r.seedsSqFt = rawAlloc;
+        if (altIdx !== -1 || vegIdx !== -1) {
+          nameCol = altIdx !== -1 ? altIdx : vegIdx;
+          if (sIdx !== -1) seedsCol = sIdx;
+          if (fIdx !== -1) relFrqCol = fIdx;
+          startRow = r + 1;
+          break;
         }
-      });
-      if (!anyCapped) break;
-    }
-  });
-
-  speciesRows.forEach(r => {
-    if (!["Forb", "Sedge/Rush", "Grass"].includes(r.group) || r.saf <= 0) {
-      r.adjScore = 0;
-      r.seedsSqFt = 0;
-    }
-    r.ozAcre = r.seedsPerOz > 0 ? (r.seedsSqFt * 43560) / r.seedsPerOz : 0;
-    r.lbsAcre = r.ozAcre / 16;
-  });
-
-  renderTables(woodyPct);
-}
-
-function renderTables(woodyPct) {
-  const mixBody = document.getElementById("mixBody");
-  const woodyBody = document.getElementById("woodyBody");
-  mixBody.innerHTML = "";
-  woodyBody.innerHTML = "";
-
-  let totSeeds = 0, totOz = 0, seededCount = 0;
-  let forbSeeds = 0, forbOz = 0, sedgeSeeds = 0, sedgeOz = 0, grassSeeds = 0, grassOz = 0;
-
-  const woodyItems = [];
-
-  speciesRows.forEach((r, idx) => {
-    if (["Forb", "Sedge/Rush", "Grass"].includes(r.group)) {
-      if (r.seedsSqFt > 0) {
-        totSeeds += r.seedsSqFt;
-        totOz += r.ozAcre;
-        seededCount++;
-        if (r.group === "Forb") { forbSeeds += r.seedsSqFt; forbOz += r.ozAcre; }
-        if (r.group === "Sedge/Rush") { sedgeSeeds += r.seedsSqFt; sedgeOz += r.ozAcre; }
-        if (r.group === "Grass") { grassSeeds += r.seedsSqFt; grassOz += r.ozAcre; }
       }
 
-      const tr = document.createElement("tr");
-      tr.innerHTML = `
-        <td><input type="text" value="${r.sci}" style="width:185px; font-style:italic;" onchange="updateRow(${idx}, 'sci', this.value)"></td>
-        <td><input type="text" value="${r.com}" style="width:145px;" onchange="updateRow(${idx}, 'com', this.value)"></td>
+      for (let r = startRow; r < matrix.length; r++) {
+        const row = matrix[r];
+        if (!row || row.length === 0) continue;
+        // Prefer Col D (accepted alternative), fallback to Col C (veg data) if Col D is blank
+        let rawName = String(row[nameCol] || "").trim();
+        if (!rawName && nameCol === 3 && row[2]) {
+          rawName = String(row[2]).trim();
+        }
+        if (isSkippableRow(rawName)) continue;
+
+        const seedsVal = parseCleanNumber(row[seedsCol]);
+        let relFrqVal = parseCleanNumber(row[relFrqCol]);
+
+        // For Shrubs/Trees/Saplings tabs where Rel Frq may be blank, assign small baseline presence
+        const tabLow = sheetName.toLowerCase();
+        if (isNaN(relFrqVal) && (tabLow.includes("shrub") || tabLow.includes("tree") || tabLow.includes("sapling"))) {
+          relFrqVal = 0.005;
+        }
+        if (isNaN(relFrqVal) && rawName.split(" ").length < 2) continue;
+
+        extracted.push(classifySpecies(rawName, seedsVal, isNaN(relFrqVal) ? 0 : relFrqVal, sheetName));
+      }
+    });
+
+    const meta = parseMetadataFromFilename(file.name);
+    const entry = {
+      fileName: file.name,
+      titleDisplay: `Ecological Site: ${meta.cleanTitle}`,
+      subDisplay: `Extracted from ${file.name} (${workbook.SheetNames.join(", ")}) • ${extracted.length} taxa`,
+      slug: meta.safeSlug,
+      rows: extracted
+    };
+
+    // Add or replace in batch list
+    const existingIdx = loadedWorkbooks.findIndex(w => w.fileName === file.name);
+    if (existingIdx >= 0) loadedWorkbooks[existingIdx] = entry;
+    else loadedWorkbooks.push(entry);
+
+    updateBatchDropdown(loadedWorkbooks.length - 1);
+    loadRowsIntoState(entry.rows, entry.titleDisplay, entry.subDisplay, entry.slug);
+  };
+  reader.readAsArrayBuffer(file);
+}
+
+function updateBatchDropdown(selectedIndex) {
+  const wrap = document.getElementById("batchSelectorWrap");
+  const sel = document.getElementById("batchSelect");
+  if (loadedWorkbooks.length > 0) {
+    wrap.style.display = "block";
+    sel.innerHTML = loadedWorkbooks.map((w, idx) => `<option value="${idx}" ${idx === selectedIndex ? "selected" : ""}>${w.fileName}</option>`).join("");
+  } else {
+    wrap.style.display = "none";
+  }
+}
+
+/**
+ * Parses pasted tab-separated rows (Columns D–F: Species Name | Seeds/Oz | Rel Frq)
+ */
+function handlePastedText(text) {
+  const lines = text.split(/?
+/).filter(l => l.trim().length > 0);
+  const extracted = [];
+
+  lines.forEach(line => {
+    const cols = line.split("	").map(c => c.trim());
+    if (cols.length < 2) return;
+
+    let name = cols[0];
+    let seedsVal = NaN;
+    let relFrqVal = NaN;
+
+    // Handle 5-col paste (B–F) vs 3-col paste (D–F) vs 2-col paste (D & F)
+    if (cols.length >= 5) {
+      name = cols[2] || cols[1];
+      seedsVal = parseCleanNumber(cols[3]);
+      relFrqVal = parseCleanNumber(cols[4]);
+    } else if (cols.length === 3) {
+      name = cols[0];
+      seedsVal = parseCleanNumber(cols[1]);
+      relFrqVal = parseCleanNumber(cols[2]);
+    } else if (cols.length === 2) {
+      name = cols[0];
+      relFrqVal = parseCleanNumber(cols[1]);
+    }
+
+    if (isSkippableRow(name) || isNaN(relFrqVal)) return;
+    extracted.push(classifySpecies(name, seedsVal, relFrqVal));
+  });
+
+  if (extracted.length === 0) {
+    alert("No valid species rows found. Make sure you paste Columns D–F (Species Name, Seeds/Oz, Rel Frq) or drop an .xlsx file.");
+    return;
+  }
+
+  loadRowsIntoState(
+    extracted,
+    "Ecological Site: Pasted Dataset",
+    `Parsed ${extracted.length} taxa from clipboard paste`,
+    "Custom_ESD_SeedMix"
+  );
+}
+
+function distributeGroupSeeds(items, targetGroupSeeds, ceiling) {
+  if (items.length === 0 || targetGroupSeeds <= 0) return;
+
+  // Iterative redistribution to respect single-species ceiling
+  let remainingSeeds = targetGroupSeeds;
+  let unlocked = [...items];
+
+  items.forEach(it => { it.seedsSqFt = 0; });
+
+  while (unlocked.length > 0 && remainingSeeds > 0.0001) {
+    const totalScore = unlocked.reduce((sum, it) => sum + (it.relFrq * it.saf), 0);
+    if (totalScore <= 0) break;
+
+    let cappedAny = false;
+    const nextUnlocked = [];
+
+    unlocked.forEach(it => {
+      const share = ((it.relFrq * it.saf) / totalScore) * remainingSeeds;
+      if (share > ceiling) {
+        it.seedsSqFt = ceiling;
+        remainingSeeds -= ceiling;
+        cappedAny = true;
+      } else {
+        nextUnlocked.push(it);
+      }
+    });
+
+    if (!cappedAny) {
+      nextUnlocked.forEach(it => {
+        const share = ((it.relFrq * it.saf) / totalScore) * remainingSeeds;
+        it.seedsSqFt = share;
+      });
+      remainingSeeds = 0;
+      break;
+    }
+    unlocked = nextUnlocked;
+  }
+}
+
+function recalculateAndRender() {
+  const totalTarget = parseFloat(document.getElementById("targetSeedsInput").value) || 40;
+  const ceiling = parseFloat(document.getElementById("maxSpeciesSeedsInput").value) || 3.0;
+  const forbPct = (parseFloat(document.getElementById("forbPctInput").value) || 0) / 100;
+  const sedgePct = (parseFloat(document.getElementById("sedgePctInput").value) || 0) / 100;
+  const grassPct = (parseFloat(document.getElementById("grassPctInput").value) || 0) / 100;
+
+  const forbs = speciesItems.filter(i => i.group === "Forb" && i.saf > 0 && i.relFrq > 0);
+  const sedges = speciesItems.filter(i => i.group === "Sedge" && i.saf > 0 && i.relFrq > 0);
+  const grasses = speciesItems.filter(i => i.group === "Grass" && i.saf > 0 && i.relFrq > 0);
+
+  distributeGroupSeeds(forbs, totalTarget * forbPct, ceiling);
+  distributeGroupSeeds(sedges, totalTarget * sedgePct, ceiling);
+  distributeGroupSeeds(grasses, totalTarget * grassPct, ceiling);
+
+  let sumSeeds = 0;
+  let sumOz = 0;
+  let sumLbs = 0;
+  let seededCount = 0;
+
+  speciesItems.forEach(it => {
+    if (["Forb", "Sedge", "Grass"].includes(it.group) && it.saf > 0 && it.seedsSqFt > 0) {
+      it.ozAcre = (it.seedsSqFt * 43560) / it.seedsOz;
+      it.lbsAcre = it.ozAcre / 16;
+      sumSeeds += it.seedsSqFt;
+      sumOz += it.ozAcre;
+      sumLbs += it.lbsAcre;
+      seededCount++;
+    } else {
+      it.seedsSqFt = 0;
+      it.ozAcre = 0;
+      it.lbsAcre = 0;
+    }
+  });
+
+  // Sort herbaceous rows by Group then Seeds/Sq Ft descending
+  const groupOrder = { Forb: 1, Sedge: 2, Grass: 3 };
+  const herbRows = speciesItems
+    .filter(it => ["Forb", "Sedge", "Grass"].includes(it.group))
+    .sort((a, b) => (groupOrder[a.group] - groupOrder[b.group]) || (b.seedsSqFt - a.seedsSqFt));
+
+  const herbBody = document.getElementById("herbTableBody");
+  herbBody.innerHTML = herbRows.map(it => {
+    const idx = speciesItems.indexOf(it);
+    const pillClass = it.group === "Forb" ? "pill-forb" : (it.group === "Sedge" ? "pill-sedge" : "pill-grass");
+    return `
+      <tr class="${it.autofilled ? "autofilled" : ""}">
+        <td><strong><em>${it.name}</em></strong></td>
         <td>
-          <select onchange="updateRow(${idx}, 'group', this.value)">
-            <option value="Forb" ${r.group === "Forb" ? "selected" : ""}>Forb</option>
-            <option value="Sedge/Rush" ${r.group === "Sedge/Rush" ? "selected" : ""}>Sedge/Rush</option>
-            <option value="Grass" ${r.group === "Grass" ? "selected" : ""}>Grass</option>
+          <select onchange="updateItem(${idx}, 'group', this.value)">
+            <option value="Forb" ${it.group === "Forb" ? "selected" : ""}>Forb</option>
+            <option value="Sedge" ${it.group === "Sedge" ? "selected" : ""}>Sedge/Rush</option>
+            <option value="Grass" ${it.group === "Grass" ? "selected" : ""}>Grass</option>
             <option value="Woody">Route to Woody</option>
-            <option value="Spore/Fern">Route to Spore/Fern</option>
-            <option value="Excluded">Exclude</option>
+            <option value="Excluded">Exclude (0)</option>
           </select>
         </td>
-        <td><input type="number" class="num" step="0.001" value="${r.relFrq}" onchange="updateRow(${idx}, 'relFrq', this.value)"></td>
-        <td><input type="number" class="num" step="0.05" value="${r.saf.toFixed(2)}" onchange="updateRow(${idx}, 'saf', this.value)"></td>
-        <td>${(r.adjScore || 0).toFixed(4)}</td>
-        <td><strong>${r.seedsSqFt.toFixed(2)}</strong></td>
-        <td>
-          <input type="number" class="seeds" step="100" value="${r.seedsPerOz}" onchange="updateRow(${idx}, 'seedsPerOz', this.value)">
-          ${r.autoFilled ? '<span class="pill autofill" title="Filled from reference seed dictionary">Est.</span>' : ''}
-        </td>
-        <td>${r.ozAcre.toFixed(2)}</td>
-        <td>${r.lbsAcre.toFixed(4)}</td>
-        <td><button class="secondary" style="padding:2px 7px;" onclick="removeRow(${idx})" title="Remove row">&times;</button></td>
-      `;
-      mixBody.appendChild(tr);
-    } else {
-      woodyItems.push({ ...r, idx });
-    }
-  });
-
-  const woodyOnly = woodyItems.filter(w => w.group === "Woody");
-  const totalWoodyFrq = woodyOnly.reduce((acc, w) => acc + (w.relFrq || 0.01), 0);
-  const totalSiteStems = Math.round(woodyPct * 15);
-
-  woodyItems.forEach(w => {
-    let recText = "";
-    if (w.group === "Spore/Fern") {
-      recText = "Spore-bearing taxon (not seeded). Install 50–150 bare-root rhizomes or plugs/acre in moist microsites if high-fidelity cover is desired.";
-    } else if (w.group === "Woody") {
-      const share = totalWoodyFrq > 0 ? (w.relFrq / totalWoodyFrq) : (1 / Math.max(1, woodyOnly.length));
-      const estStems = Math.max(5, Math.round(totalSiteStems * share));
-      recText = `Install ~${estStems} live container/bare-root stems or plugs/acre in shrub pockets at 6–8 ft cluster spacing (keeps site woody canopy ≤ ${woodyPct}%).`;
-    } else {
-      recText = "Excluded from restoration seed mix due to aggressive monotype/invasive risk.";
-    }
-
-    const tr = document.createElement("tr");
-    tr.innerHTML = `
-      <td><em>${w.sci}</em></td>
-      <td>${w.com}</td>
-      <td>${w.group}</td>
-      <td>${w.relFrq.toFixed(3)}</td>
-      <td>${recText}</td>
+        <td class="num">${it.relFrq.toFixed(4)}</td>
+        <td class="num"><input type="number" step="0.05" min="0" max="3" style="width:72px; text-align:right;" value="${it.saf.toFixed(2)}" onchange="updateItem(${idx}, 'saf', parseFloat(this.value))" /></td>
+        <td class="num"><strong>${it.seedsSqFt.toFixed(2)}</strong></td>
+        <td class="num seed-cell"><input type="number" step="500" min="100" style="width:96px; text-align:right;" value="${Math.round(it.seedsOz)}" onchange="updateItem(${idx}, 'seedsOz', parseFloat(this.value))" /></td>
+        <td class="num">${it.ozAcre.toFixed(2)}</td>
+        <td class="num">${it.lbsAcre.toFixed(4)}</td>
+      </tr>
     `;
-    woodyBody.appendChild(tr);
-  });
+  }).join("");
 
-  document.getElementById("kpiSeeds").textContent = totSeeds.toFixed(2);
-  document.getElementById("kpiCount").textContent = seededCount;
-  document.getElementById("kpiLbs").textContent = `${(totOz / 16).toFixed(2)} lbs`;
-  document.getElementById("kpiOz").textContent = `${totOz.toFixed(2)} PLS oz / acre`;
-  document.getElementById("kpiForb").textContent = forbSeeds.toFixed(2);
-  document.getElementById("kpiForbOz").textContent = forbOz.toFixed(2);
-  document.getElementById("kpiSedge").textContent = sedgeSeeds.toFixed(2);
-  document.getElementById("kpiSedgeOz").textContent = sedgeOz.toFixed(2);
-  document.getElementById("kpiGrass").textContent = grassSeeds.toFixed(2);
-  document.getElementById("kpiGrassOz").textContent = grassOz.toFixed(2);
+  // Non-seeded & Woody rows
+  const otherRows = speciesItems.filter(it => !["Forb", "Sedge", "Grass"].includes(it.group));
+  let totalWoodyStems = 0;
+
+  const woodyBody = document.getElementById("woodyTableBody");
+  woodyBody.innerHTML = otherRows.map(it => {
+    const idx = speciesItems.indexOf(it);
+    const lower = it.name.toLowerCase();
+    let recText = "";
+    let pill = `<span class="pill pill-excl">${it.group}</span>`;
+
+    if (it.group === "Woody") {
+      pill = `<span class="pill pill-woody">Woody</span>`;
+      if (lower.startsWith("rubus") || lower.startsWith("rosa") || lower.startsWith("amorpha")) {
+        const plugs = Math.max(25, Math.round(it.relFrq * 1800));
+        totalWoodyStems += plugs;
+        recText = `Dispersed semi-shrub: install ~${plugs} plugs/acre across hummocks or mesic transitions.`;
+      } else if (lower.startsWith("lonicera")) {
+        totalWoodyStems += 15;
+        recText = `Native woody vine: install 10–20 plugs/acre along upland perimeter edges.`;
+      } else {
+        const stems = Math.max(15, Math.round(it.relFrq * 2200));
+        totalWoodyStems += stems;
+        recText = `Clonal shrub: install ~${stems} bare-root/container stems/acre in wet pockets (6–8 ft cluster spacing; keep <5–8% site cover).`;
+      }
+    } else if (it.group === "Spore/Fern") {
+      recText = `Spore-bearing fern/horsetail (0.00 seeds/sq ft): install 50–150 bare-root rhizomes/plugs per acre if high-fidelity groundlayer structure is desired.`;
+    } else {
+      recText = `Excluded from commercial seed mix (0.00 seeds/sq ft) due to clonal/monotype or woody-suckering risk.`;
+    }
+
+    return `
+      <tr>
+        <td><strong><em>${it.name}</em></strong></td>
+        <td>${pill}</td>
+        <td class="num">${it.relFrq.toFixed(4)}</td>
+        <td>${recText}</td>
+      </tr>
+    `;
+  }).join("");
+
+  document.getElementById("statTotalSeeds").textContent = sumSeeds.toFixed(2);
+  document.getElementById("statTotalOz").textContent = sumOz.toFixed(2);
+  document.getElementById("statTotalLbs").textContent = sumLbs.toFixed(2);
+  document.getElementById("statSpeciesCount").textContent = seededCount;
+  document.getElementById("statWoodyStems").textContent = totalWoodyStems;
 }
 
-function exportCSV() {
-  const headers = ["Scientific Name", "Common Name", "Functional Group", "Empirical Rel Frq", "SAF Multiplier", "Adjusted Score", "Target Seeds/Sq Ft", "Seeds/Oz", "PLS Oz/Acre", "PLS Lbs/Acre"];
-  const lines = [headers.join(",")];
-  speciesRows.forEach(r => {
-    lines.push([
-      `"${r.sci}"`,
-      `"${r.com}"`,
-      `"${r.group}"`,
-      r.relFrq,
-      r.saf,
-      (r.adjScore || 0).toFixed(5),
-      r.seedsSqFt.toFixed(3),
-      r.seedsPerOz,
-      r.ozAcre.toFixed(3),
-      r.lbsAcre.toFixed(5)
-    ].join(","));
+window.updateItem = function(idx, field, val) {
+  if (field === "seedsOz") speciesItems[idx].autofilled = false;
+  speciesItems[idx][field] = val;
+  recalculateAndRender();
+};
+
+function exportToCsv() {
+  const titleSlug = document.getElementById("esdTitleInput").value.trim() || "ESD_Planting_Plan";
+  const rows = [
+    ["Ecological Site / MLRA", document.getElementById("siteTitleDisplay").textContent],
+    ["Target Seeds/Sq Ft", document.getElementById("statTotalSeeds").textContent],
+    ["Total PLS Oz/Acre", document.getElementById("statTotalOz").textContent],
+    ["Total PLS Lbs/Acre", document.getElementById("statTotalLbs").textContent],
+    [],
+    ["Scientific Name", "Functional Group", "Empirical Rel Frq", "SAF Multiplier", "Target Seeds/Sq Ft", "Seeds/Oz", "PLS Oz/Acre", "PLS Lbs/Acre", "Notes"]
+  ];
+
+  speciesItems.forEach(it => {
+    const note = it.group === "Woody" ? "Install as live stems/plugs outside seed mix"
+               : it.group === "Spore/Fern" ? "Spore-bearing; optional rhizome plugs"
+               : it.group === "Excluded" ? "Excluded from mix"
+               : (it.autofilled ? "Seeds/Oz auto-filled from reference DB" : "Empirical Seeds/Oz");
+    rows.push([
+      it.name,
+      it.group,
+      it.relFrq.toFixed(4),
+      it.saf.toFixed(2),
+      it.seedsSqFt.toFixed(3),
+      Math.round(it.seedsOz),
+      it.ozAcre.toFixed(3),
+      it.lbsAcre.toFixed(5),
+      note
+    ]);
   });
 
-  const blob = new Blob([lines.join("\n")], { type: "text/csv;charset=utf-8;" });
-  const url = URL.createObjectURL(blob);
-  const a = document.createElement("a");
-  a.href = url;
-  a.download = "ESD_Seed_Mix_Planting_Plan.csv";
-  document.body.appendChild(a);
-  a.click();
-  document.body.removeChild(a);
-  URL.revokeObjectURL(url);
+  const csvContent = rows.map(r => r.map(v => `"${String(v ?? "").replace(/"/g, '""')}"`).join(",")).join("\n");
+  const blob = new Blob([csvContent], { type: "text/csv;charset=utf-8;" });
+  const link = document.createElement("a");
+  link.href = URL.createObjectURL(blob);
+  link.download = `${titleSlug}_PlantingPlan.csv`;
+  link.click();
 }
 
-loadSampleData();
+// Event Listeners
+const dropZone = document.getElementById("dropZone");
+const fileInput = document.getElementById("fileInput");
+
+dropZone.addEventListener("click", () => fileInput.click());
+dropZone.addEventListener("dragover", e => { e.preventDefault(); dropZone.classList.add("dragover"); });
+dropZone.addEventListener("dragleave", () => dropZone.classList.remove("dragover"));
+dropZone.addEventListener("drop", e => {
+  e.preventDefault();
+  dropZone.classList.remove("dragover");
+  Array.from(e.dataTransfer.files).forEach(f => {
+    if (f.name.match(/\.(xlsx|xls)$/i)) handleExcelFile(f);
+    else {
+      const r = new FileReader();
+      r.onload = ev => handlePastedText(ev.target.result);
+      r.readAsText(f);
+    }
+  });
+});
+
+fileInput.addEventListener("change", e => {
+  Array.from(e.target.files).forEach(f => {
+    if (f.name.match(/\.(xlsx|xls)$/i)) handleExcelFile(f);
+    else {
+      const r = new FileReader();
+      r.onload = ev => handlePastedText(ev.target.result);
+      r.readAsText(f);
+    }
+  });
+});
+
+document.getElementById("batchSelect").addEventListener("change", e => {
+  const wb = loadedWorkbooks[Number(e.target.value)];
+  if (wb) loadRowsIntoState(wb.rows, wb.titleDisplay, wb.subDisplay, wb.slug);
+});
+
+document.getElementById("processPasteBtn").addEventListener("click", () => {
+  handlePastedText(document.getElementById("pasteBox").value);
+});
+
+document.getElementById("loadSampleBtn").addEventListener("click", () => {
+  const sampleClassified = SAMPLE_ROWS.map(r => classifySpecies(r.name, r.seedsOz, r.relFrq));
+  loadRowsIntoState(
+    sampleClassified,
+    "Ecological Site: MLRA 104 — Organic Sedge Meadow (Sample Dataset)",
+    "Source: Built-in Sample • Ready for .xlsx / .xls drag-and-drop",
+    "MLRA104_Organic-Sedge-Meadow"
+  );
+});
+
+document.getElementById("clearBtn").addEventListener("click", () => {
+  document.getElementById("pasteBox").value = "";
+  speciesItems = [];
+  recalculateAndRender();
+});
+
+document.getElementById("presetSelect").addEventListener("change", e => {
+  const [f, s, g] = e.target.value.split(",");
+  document.getElementById("forbPctInput").value = f;
+  document.getElementById("sedgePctInput").value = s;
+  document.getElementById("grassPctInput").value = g;
+  recalculateAndRender();
+});
+
+["targetSeedsInput", "maxSpeciesSeedsInput", "forbPctInput", "sedgePctInput", "grassPctInput"].forEach(id => {
+  document.getElementById(id).addEventListener("input", recalculateAndRender);
+});
+
+document.getElementById("exportCsvBtn").addEventListener("click", exportToCsv);
+
+// Initialize with sample dataset
+document.getElementById("loadSampleBtn").click();
 </script>
 </body>
 </html>
