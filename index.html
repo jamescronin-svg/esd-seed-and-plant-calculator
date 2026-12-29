@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>ESD Native Seed Mix & Woody Planting Calculator (v3.1)</title>
+  <title>ESD Native Seed Mix & Woody Planting Calculator (v3.2)</title>
   <!-- SheetJS for direct .xlsx / .xls drag-and-drop parsing -->
   <script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js"></script>
   <style>
@@ -165,7 +165,7 @@
       <h1>ESD Native Seed Mix & Woody Planting Calculator</h1>
       <p>Drop-in Excel (.xlsx / .xls) & Tabular Ecological Site Processor • Automated SAF Rule Engine</p>
     </div>
-    <span class="badge">v3.1 — Direct Excel & Batch Drop</span>
+    <span class="badge">v3.2 — Direct Excel & Batch Drop</span>
   </header>
 
   <div class="site-banner">
@@ -684,7 +684,8 @@ function handleExcelFile(file) {
 function processFileList(files) {
   if (!files || files.length === 0) return;
   Array.from(files).forEach(f => {
-    if (f.name.match(/\.(xlsx|xls)$/i)) {
+    const ext = f.name.split(".").pop().toLowerCase();
+    if (ext === "xlsx" || ext === "xls") {
       handleExcelFile(f);
     } else {
       const r = new FileReader();
@@ -931,7 +932,8 @@ function exportToCsv() {
     ]);
   });
 
-  const csvContent = rows.map(r => r.map(v => `"${String(v ?? "").replace(/"/g, '""')}"`).join(",")).join("\n");
+  const csvContent = rows.map(r => r.map(v => `"${String(v ?? "").replace(/"/g, '""')}"`).join(",")).join("
+");
   const blob = new Blob([csvContent], { type: "text/csv;charset=utf-8;" });
   const link = document.createElement("a");
   link.href = URL.createObjectURL(blob);
@@ -939,7 +941,6 @@ function exportToCsv() {
   link.click();
 }
 
-// Prevent browser from opening/downloading dropped files anywhere on the window
 window.addEventListener("dragover", e => e.preventDefault(), false);
 window.addEventListener("drop", e => e.preventDefault(), false);
 
@@ -960,7 +961,7 @@ dropZone.addEventListener("drop", e => {
 fileInput.addEventListener("change", e => {
   if (e.target.files) {
     processFileList(e.target.files);
-    e.target.value = ""; // Reset so re-selecting the same file works
+    e.target.value = "";
   }
 });
 
