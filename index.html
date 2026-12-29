@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>ESD Native Seed Mix & Woody Planting Calculator (v3)</title>
+  <title>ESD Native Seed Mix & Woody Planting Calculator (v3.1)</title>
   <!-- SheetJS for direct .xlsx / .xls drag-and-drop parsing -->
   <script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js"></script>
   <style>
@@ -20,6 +20,8 @@
       --warn-border: #ffe69c;
       --info-bg: #e8f5e9;
       --info-border: #c3e6cb;
+      --err-bg: #f8d7da;
+      --err-border: #f5c2c7;
     }
     * { box-sizing: border-box; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; }
     body { margin: 0; padding: 20px; background: var(--bg); color: var(--text); line-height: 1.5; }
@@ -35,8 +37,10 @@
     .card { background: var(--card); border: 1px solid var(--border); border-radius: 10px; padding: 20px; box-shadow: 0 1px 3px rgba(0,0,0,0.04); margin-bottom: 20px; }
     .card h2 { margin-top: 0; font-size: 1.1rem; color: var(--primary); border-bottom: 2px solid #e9ecef; padding-bottom: 8px; }
 
-    /* Drop Zone Styling */
+    /* Native Label Drop Zone with Overlay Input */
     .drop-zone {
+      position: relative;
+      display: block;
       border: 2px dashed var(--accent);
       background: #f1f8f5;
       border-radius: 8px;
@@ -45,18 +49,38 @@
       cursor: pointer;
       transition: all 0.2s ease;
       margin-bottom: 12px;
+      overflow: hidden;
     }
     .drop-zone:hover, .drop-zone.dragover {
       background: #d8f3dc;
       border-color: var(--primary);
     }
-    .drop-zone strong { display: block; font-size: 1.05rem; color: var(--primary); margin-bottom: 4px; }
-    .drop-zone span { font-size: 0.85rem; color: var(--muted); }
-    input[type="file"] { display: none; }
+    .drop-zone strong { display: block; font-size: 1.05rem; color: var(--primary); margin-bottom: 4px; pointer-events: none; }
+    .drop-zone span { display: block; font-size: 0.85rem; color: var(--muted); pointer-events: none; }
+    .drop-zone input[type="file"] {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      opacity: 0;
+      cursor: pointer;
+      z-index: 5;
+    }
+
+    .status-bar {
+      display: none;
+      padding: 8px 12px;
+      border-radius: 6px;
+      font-size: 0.85rem;
+      margin-bottom: 10px;
+      font-weight: 500;
+    }
+    .status-bar.ok { display: block; background: var(--info-bg); border: 1px solid var(--info-border); color: var(--primary); }
+    .status-bar.err { display: block; background: var(--err-bg); border: 1px solid var(--err-border); color: #842029; }
 
     textarea {
       width: 100%;
-      height: 110px;
+      height: 95px;
       border: 1px solid var(--border);
       border-radius: 6px;
       padding: 10px;
@@ -83,7 +107,7 @@
     button.outline:hover { background: #f1f8f5; }
 
     .controls-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 12px; }
-    label { display: block; font-size: 0.82rem; font-weight: 600; color: var(--muted); margin-bottom: 4px; }
+    label.field-lbl { display: block; font-size: 0.82rem; font-weight: 600; color: var(--muted); margin-bottom: 4px; }
     input[type="number"], input[type="text"], select {
       width: 100%;
       padding: 7px 10px;
@@ -141,7 +165,7 @@
       <h1>ESD Native Seed Mix & Woody Planting Calculator</h1>
       <p>Drop-in Excel (.xlsx / .xls) & Tabular Ecological Site Processor • Automated SAF Rule Engine</p>
     </div>
-    <span class="badge">v3.0 — Direct Excel & Batch Drop</span>
+    <span class="badge">v3.1 — Direct Excel & Batch Drop</span>
   </header>
 
   <div class="site-banner">
@@ -150,7 +174,7 @@
       <div class="meta-sub" id="siteSubDisplay">Source: Built-in Sample • Ready for .xlsx / .xls drag-and-drop</div>
     </div>
     <div id="batchSelectorWrap" style="display:none; min-width: 260px;">
-      <label for="batchSelect">Loaded Workbook / Site:</label>
+      <label class="field-lbl" for="batchSelect">Loaded Workbook / Site:</label>
       <select id="batchSelect"></select>
     </div>
   </div>
@@ -159,19 +183,22 @@
     <!-- BOX 1: Drop Excel File or Paste -->
     <div class="card">
       <h2>1. Drop Excel Workbook (.xlsx / .xls) or Paste Columns D–F</h2>
-      <div class="drop-zone" id="dropZone">
+      <label class="drop-zone" id="dropZone" for="fileInput">
         <strong>📂 Drag & Drop Excel File(s) Here (or Click to Browse)</strong>
         <span>Automatically reads filename for MLRA/ESD title and extracts Columns D–F across Herbaceous, Shrubs, Trees & Saplings tabs.</span>
         <input type="file" id="fileInput" accept=".xlsx,.xls,.csv,.tsv,.txt" multiple />
-      </div>
+      </label>
 
-      <label for="pasteBox">Or Paste Spreadsheet Rows (Columns D–F: Species Name | Seeds/Oz | Rel Frq):</label>
+      <div class="status-bar" id="uploadStatus"></div>
+
+      <label class="field-lbl" for="pasteBox">Or Paste Spreadsheet Rows (Columns D–F: Species Name | Seeds/Oz | Rel Frq):</label>
       <textarea id="pasteBox" placeholder="Paste rows directly from Excel or drop a file above..."></textarea>
 
       <div class="btn-row">
-        <button id="processPasteBtn">Process Pasted Text</button>
-        <button class="secondary" id="loadSampleBtn">Reload MLRA 104 Sample</button>
-        <button class="outline" id="clearBtn">Clear</button>
+        <button type="button" id="browseBtn">Choose Excel File(s)...</button>
+        <button type="button" class="secondary" id="processPasteBtn">Process Pasted Text</button>
+        <button type="button" class="secondary" id="loadSampleBtn">Reload MLRA 104 Sample</button>
+        <button type="button" class="outline" id="clearBtn">Clear</button>
       </div>
     </div>
 
@@ -180,7 +207,7 @@
       <h2>2. Mix Targets & Hydrology Allocation Presets</h2>
       <div class="controls-grid" style="margin-bottom: 12px;">
         <div>
-          <label for="presetSelect">Community Hydrology Preset</label>
+          <label class="field-lbl" for="presetSelect">Community Hydrology Preset</label>
           <select id="presetSelect">
             <option value="60,30,10" selected>Sedge Meadow / Fen (60% F / 30% S / 10% G)</option>
             <option value="60,20,20">Wet Prairie (60% F / 20% S / 20% G)</option>
@@ -189,37 +216,37 @@
           </select>
         </div>
         <div>
-          <label for="targetSeedsInput">Total Target Seeds / Sq Ft</label>
+          <label class="field-lbl" for="targetSeedsInput">Total Target Seeds / Sq Ft</label>
           <input type="number" id="targetSeedsInput" value="40" min="5" max="150" step="1" />
         </div>
         <div>
-          <label for="maxSpeciesSeedsInput">Single-Species Ceiling (Seeds/Sq Ft)</label>
+          <label class="field-lbl" for="maxSpeciesSeedsInput">Single-Species Ceiling (Seeds/Sq Ft)</label>
           <input type="number" id="maxSpeciesSeedsInput" value="3.0" min="0.5" max="20" step="0.25" />
         </div>
       </div>
 
       <div class="controls-grid" style="margin-bottom: 12px;">
         <div>
-          <label for="forbPctInput">Forbs %</label>
+          <label class="field-lbl" for="forbPctInput">Forbs %</label>
           <input type="number" id="forbPctInput" value="60" min="0" max="100" />
         </div>
         <div>
-          <label for="sedgePctInput">Sedges & Rushes %</label>
+          <label class="field-lbl" for="sedgePctInput">Sedges & Rushes %</label>
           <input type="number" id="sedgePctInput" value="30" min="0" max="100" />
         </div>
         <div>
-          <label for="grassPctInput">Grasses %</label>
+          <label class="field-lbl" for="grassPctInput">Grasses %</label>
           <input type="number" id="grassPctInput" value="10" min="0" max="100" />
         </div>
       </div>
 
       <div class="controls-grid">
         <div>
-          <label for="esdTitleInput">Editable ESD / MLRA Export Title</label>
+          <label class="field-lbl" for="esdTitleInput">Editable ESD / MLRA Export Title</label>
           <input type="text" id="esdTitleInput" value="MLRA104_Organic-Sedge-Meadow" />
         </div>
         <div style="display:flex; align-items:flex-end; gap:8px;">
-          <button id="exportCsvBtn" style="width:100%;">⬇ Export Planting Plan CSV</button>
+          <button type="button" id="exportCsvBtn" style="width:100%;">⬇ Export Planting Plan CSV</button>
         </div>
       </div>
     </div>
@@ -279,30 +306,16 @@
 </div>
 
 <script>
-/**
- * ============================================================================
- * EDITABLE TEAM CONFIGURATION & LOOKUP DICTIONARY
- * Teams can edit species defaults, SAF multipliers, and exclusion genera below.
- * ============================================================================
- */
 const CONFIG = {
-  // Spore-bearing genera automatically excluded from commercial seed mix
   SPORE_GENERA: ["equisetum", "thelypteris", "onoclea", "dryopteris", "osmunda", "athyrium", "adiantum", "matteuccia"],
-
-  // Woody genera routed to live stem / plug planting schedule
-  WOODY_GENERA: ["salix", "cornus", "spiraea", "rubus", "rosa", "lonicera", "amorpha", "rhus", "ceonothus", "ceanothus", "corylus", "prunus", "quercus", "populus", "betula", "viburnum", "ribes", "sambucus"],
-
-  // Aggressive / invasive / monotype risk taxa zeroed out (SAF = 0)
+  WOODY_GENERA: ["salix", "cornus", "spiraea", "rubus", "rosa", "lonicera", "amorpha", "rhus", "ceanothus", "corylus", "prunus", "quercus", "populus", "betula", "viburnum", "ribes", "sambucus"],
   EXCLUDED_TAXA: [
     "typha latifolia", "typha angustifolia", "typha x glauca",
     "phalaris arundinacea", "phragmites australis",
     "calystegia sepium", "polygonum amphibium", "persicaria amphibia",
     "sium suave", "populus tremuloides"
   ],
-
-  // Reference dictionary: [Group ('Forb'|'Sedge'|'Grass'), SeedsPerOz, DefaultSAF]
   SPECIES_DB: {
-    // Sedges, Rushes & Bulrushes
     "carex stricta": ["Sedge", 53000, 1.30],
     "carex tribuloides": ["Sedge", 120000, 0.90],
     "eleocharis elliptica": ["Sedge", 78000, 1.10],
@@ -329,8 +342,6 @@ const CONFIG = {
     "juncus arcticus": ["Sedge", 500000, 1.00],
     "juncus tenuis": ["Sedge", 1000000, 0.80],
     "schoenoplectus tabernaemontani": ["Sedge", 31000, 0.95],
-
-    // Grasses
     "calamagrostis canadensis": ["Grass", 280000, 0.45],
     "muhlenbergia glomerata": ["Grass", 225000, 0.85],
     "poa palustris": ["Grass", 130000, 0.80],
@@ -349,8 +360,6 @@ const CONFIG = {
     "elymus canadensis": ["Grass", 5200, 0.75],
     "koeleria macrantha": ["Grass", 120000, 1.15],
     "dichanthelium oligosanthes": ["Grass", 18000, 1.10],
-
-    // Forbs
     "parnassia glauca": ["Forb", 300000, 1.25],
     "valeriana edulis": ["Forb", 22000, 1.25],
     "campanula aparinoides": ["Forb", 43750, 1.10],
@@ -475,8 +484,14 @@ const SAMPLE_ROWS = [
   { name: "Spiraea alba", seedsOz: null, relFrq: 0.005 }
 ];
 
-let loadedWorkbooks = []; // Supports batch loading multiple .xlsx files
+let loadedWorkbooks = [];
 let speciesItems = [];
+
+function showStatus(msg, isError = false) {
+  const el = document.getElementById("uploadStatus");
+  el.textContent = msg;
+  el.className = "status-bar " + (isError ? "err" : "ok");
+}
 
 function normalizeName(str) {
   return String(str || "").trim().replace(/\s+/g, " ");
@@ -511,7 +526,6 @@ function classifySpecies(rawName, rawSeedsOz, rawRelFrq, sheetTabHint = "") {
       autofilled = true;
     }
   } else {
-    // Heuristic fallback by genus for uncatalogued taxa
     if (["carex", "eleocharis", "scirpus", "schoenoplectus", "juncus", "cyperus", "eriophorum"].includes(genus)) {
       group = "Sedge";
       if (!seedsOz) { seedsOz = 45000; autofilled = true; }
@@ -545,7 +559,6 @@ function parseMetadataFromFilename(filename) {
 }
 
 function loadRowsIntoState(rows, titleDisplay, subDisplay, slug) {
-  // Deduplicate species if same species appears on multiple tabs (keep max Rel Frq)
   const map = new Map();
   rows.forEach(r => {
     const key = r.name.toLowerCase();
@@ -577,85 +590,108 @@ function isSkippableRow(text) {
   return false;
 }
 
-/**
- * Parses an uploaded Excel (.xlsx / .xls) workbook using SheetJS
- * Extracts Columns D–F (indices 3, 4, 5) across Herbaceous, Shrubs, Trees, and Saplings tabs
- */
 function handleExcelFile(file) {
+  if (typeof XLSX === "undefined") {
+    showStatus("Error: Excel reader library (SheetJS) failed to load. Check internet connection or paste Columns D–F below.", true);
+    return;
+  }
+
   const reader = new FileReader();
+  reader.onerror = function() {
+    showStatus(`Could not read file "${file.name}".`, true);
+  };
   reader.onload = function(e) {
-    const data = new Uint8Array(e.target.result);
-    const workbook = XLSX.read(data, { type: "array" });
-    const extracted = [];
+    try {
+      const data = new Uint8Array(e.target.result);
+      const workbook = XLSX.read(data, { type: "array" });
+      const extracted = [];
 
-    workbook.SheetNames.forEach(sheetName => {
-      const sheet = workbook.Sheets[sheetName];
-      const matrix = XLSX.utils.sheet_to_json(sheet, { header: 1, defval: "" });
+      workbook.SheetNames.forEach(sheetName => {
+        const sheet = workbook.Sheets[sheetName];
+        const matrix = XLSX.utils.sheet_to_json(sheet, { header: 1, defval: "" });
 
-      // Detect column mapping dynamically (defaults to Col D=3, Col E=4, Col F=5)
-      let nameCol = 3;
-      let seedsCol = 4;
-      let relFrqCol = 5;
-      let startRow = 0;
+        let nameCol = 3;
+        let seedsCol = 4;
+        let relFrqCol = 5;
+        let startRow = 0;
 
-      for (let r = 0; r < Math.min(matrix.length, 15); r++) {
-        const row = matrix[r].map(c => String(c || "").toLowerCase().trim());
-        const altIdx = row.findIndex(c => c.includes("accepted alternative"));
-        const vegIdx = row.findIndex(c => c.includes("species name"));
-        const sIdx = row.findIndex(c => c.includes("seeds/oz") || c.includes("seeds per oz"));
-        const fIdx = row.findIndex(c => c.includes("rel frq") || c.includes("relative freq"));
+        for (let r = 0; r < Math.min(matrix.length, 15); r++) {
+          const row = matrix[r].map(c => String(c || "").toLowerCase().trim());
+          const altIdx = row.findIndex(c => c.includes("accepted alternative"));
+          const vegIdx = row.findIndex(c => c.includes("species name"));
+          const sIdx = row.findIndex(c => c.includes("seeds/oz") || c.includes("seeds per oz"));
+          const fIdx = row.findIndex(c => c.includes("rel frq") || c.includes("relative freq"));
 
-        if (altIdx !== -1 || vegIdx !== -1) {
-          nameCol = altIdx !== -1 ? altIdx : vegIdx;
-          if (sIdx !== -1) seedsCol = sIdx;
-          if (fIdx !== -1) relFrqCol = fIdx;
-          startRow = r + 1;
-          break;
+          if (altIdx !== -1 || vegIdx !== -1) {
+            nameCol = altIdx !== -1 ? altIdx : vegIdx;
+            if (sIdx !== -1) seedsCol = sIdx;
+            if (fIdx !== -1) relFrqCol = fIdx;
+            startRow = r + 1;
+            break;
+          }
         }
+
+        for (let r = startRow; r < matrix.length; r++) {
+          const row = matrix[r];
+          if (!row || row.length === 0) continue;
+          let rawName = String(row[nameCol] || "").trim();
+          if (!rawName && nameCol === 3 && row[2]) {
+            rawName = String(row[2]).trim();
+          }
+          if (isSkippableRow(rawName)) continue;
+
+          const seedsVal = parseCleanNumber(row[seedsCol]);
+          let relFrqVal = parseCleanNumber(row[relFrqCol]);
+
+          const tabLow = sheetName.toLowerCase();
+          if (isNaN(relFrqVal) && (tabLow.includes("shrub") || tabLow.includes("tree") || tabLow.includes("sapling"))) {
+            relFrqVal = 0.005;
+          }
+          if (isNaN(relFrqVal) && rawName.split(" ").length < 2) continue;
+
+          extracted.push(classifySpecies(rawName, seedsVal, isNaN(relFrqVal) ? 0 : relFrqVal, sheetName));
+        }
+      });
+
+      if (extracted.length === 0) {
+        showStatus(`Loaded "${file.name}", but found 0 species rows in Columns D–F.`, true);
+        return;
       }
 
-      for (let r = startRow; r < matrix.length; r++) {
-        const row = matrix[r];
-        if (!row || row.length === 0) continue;
-        // Prefer Col D (accepted alternative), fallback to Col C (veg data) if Col D is blank
-        let rawName = String(row[nameCol] || "").trim();
-        if (!rawName && nameCol === 3 && row[2]) {
-          rawName = String(row[2]).trim();
-        }
-        if (isSkippableRow(rawName)) continue;
+      const meta = parseMetadataFromFilename(file.name);
+      const entry = {
+        fileName: file.name,
+        titleDisplay: `Ecological Site: ${meta.cleanTitle}`,
+        subDisplay: `Extracted from ${file.name} (${workbook.SheetNames.join(", ")}) • ${extracted.length} taxa`,
+        slug: meta.safeSlug,
+        rows: extracted
+      };
 
-        const seedsVal = parseCleanNumber(row[seedsCol]);
-        let relFrqVal = parseCleanNumber(row[relFrqCol]);
+      const existingIdx = loadedWorkbooks.findIndex(w => w.fileName === file.name);
+      if (existingIdx >= 0) loadedWorkbooks[existingIdx] = entry;
+      else loadedWorkbooks.push(entry);
 
-        // For Shrubs/Trees/Saplings tabs where Rel Frq may be blank, assign small baseline presence
-        const tabLow = sheetName.toLowerCase();
-        if (isNaN(relFrqVal) && (tabLow.includes("shrub") || tabLow.includes("tree") || tabLow.includes("sapling"))) {
-          relFrqVal = 0.005;
-        }
-        if (isNaN(relFrqVal) && rawName.split(" ").length < 2) continue;
-
-        extracted.push(classifySpecies(rawName, seedsVal, isNaN(relFrqVal) ? 0 : relFrqVal, sheetName));
-      }
-    });
-
-    const meta = parseMetadataFromFilename(file.name);
-    const entry = {
-      fileName: file.name,
-      titleDisplay: `Ecological Site: ${meta.cleanTitle}`,
-      subDisplay: `Extracted from ${file.name} (${workbook.SheetNames.join(", ")}) • ${extracted.length} taxa`,
-      slug: meta.safeSlug,
-      rows: extracted
-    };
-
-    // Add or replace in batch list
-    const existingIdx = loadedWorkbooks.findIndex(w => w.fileName === file.name);
-    if (existingIdx >= 0) loadedWorkbooks[existingIdx] = entry;
-    else loadedWorkbooks.push(entry);
-
-    updateBatchDropdown(loadedWorkbooks.length - 1);
-    loadRowsIntoState(entry.rows, entry.titleDisplay, entry.subDisplay, entry.slug);
+      updateBatchDropdown(loadedWorkbooks.length - 1);
+      loadRowsIntoState(entry.rows, entry.titleDisplay, entry.subDisplay, entry.slug);
+      showStatus(`✓ Loaded "${file.name}" (${extracted.length} taxa across ${workbook.SheetNames.length} tabs).`);
+    } catch (err) {
+      showStatus(`Error parsing "${file.name}": ${err.message}`, true);
+    }
   };
   reader.readAsArrayBuffer(file);
+}
+
+function processFileList(files) {
+  if (!files || files.length === 0) return;
+  Array.from(files).forEach(f => {
+    if (f.name.match(/\.(xlsx|xls)$/i)) {
+      handleExcelFile(f);
+    } else {
+      const r = new FileReader();
+      r.onload = ev => handlePastedText(ev.target.result);
+      r.readAsText(f);
+    }
+  });
 }
 
 function updateBatchDropdown(selectedIndex) {
@@ -669,9 +705,6 @@ function updateBatchDropdown(selectedIndex) {
   }
 }
 
-/**
- * Parses pasted tab-separated rows (Columns D–F: Species Name | Seeds/Oz | Rel Frq)
- */
 function handlePastedText(text) {
   const lines = text.split(/?
 /).filter(l => l.trim().length > 0);
@@ -685,7 +718,6 @@ function handlePastedText(text) {
     let seedsVal = NaN;
     let relFrqVal = NaN;
 
-    // Handle 5-col paste (B–F) vs 3-col paste (D–F) vs 2-col paste (D & F)
     if (cols.length >= 5) {
       name = cols[2] || cols[1];
       seedsVal = parseCleanNumber(cols[3]);
@@ -704,7 +736,7 @@ function handlePastedText(text) {
   });
 
   if (extracted.length === 0) {
-    alert("No valid species rows found. Make sure you paste Columns D–F (Species Name, Seeds/Oz, Rel Frq) or drop an .xlsx file.");
+    showStatus("No valid species rows found in pasted text. Paste Columns D–F (Species Name, Seeds/Oz, Rel Frq) or choose an .xlsx file.", true);
     return;
   }
 
@@ -714,15 +746,13 @@ function handlePastedText(text) {
     `Parsed ${extracted.length} taxa from clipboard paste`,
     "Custom_ESD_SeedMix"
   );
+  showStatus(`✓ Parsed ${extracted.length} taxa from pasted text.`);
 }
 
 function distributeGroupSeeds(items, targetGroupSeeds, ceiling) {
   if (items.length === 0 || targetGroupSeeds <= 0) return;
-
-  // Iterative redistribution to respect single-species ceiling
   let remainingSeeds = targetGroupSeeds;
   let unlocked = [...items];
-
   items.forEach(it => { it.seedsSqFt = 0; });
 
   while (unlocked.length > 0 && remainingSeeds > 0.0001) {
@@ -790,7 +820,6 @@ function recalculateAndRender() {
     }
   });
 
-  // Sort herbaceous rows by Group then Seeds/Sq Ft descending
   const groupOrder = { Forb: 1, Sedge: 2, Grass: 3 };
   const herbRows = speciesItems
     .filter(it => ["Forb", "Sedge", "Grass"].includes(it.group))
@@ -799,7 +828,6 @@ function recalculateAndRender() {
   const herbBody = document.getElementById("herbTableBody");
   herbBody.innerHTML = herbRows.map(it => {
     const idx = speciesItems.indexOf(it);
-    const pillClass = it.group === "Forb" ? "pill-forb" : (it.group === "Sedge" ? "pill-sedge" : "pill-grass");
     return `
       <tr class="${it.autofilled ? "autofilled" : ""}">
         <td><strong><em>${it.name}</em></strong></td>
@@ -822,13 +850,11 @@ function recalculateAndRender() {
     `;
   }).join("");
 
-  // Non-seeded & Woody rows
   const otherRows = speciesItems.filter(it => !["Forb", "Sedge", "Grass"].includes(it.group));
   let totalWoodyStems = 0;
 
   const woodyBody = document.getElementById("woodyTableBody");
   woodyBody.innerHTML = otherRows.map(it => {
-    const idx = speciesItems.indexOf(it);
     const lower = it.name.toLowerCase();
     let recText = "";
     let pill = `<span class="pill pill-excl">${it.group}</span>`;
@@ -913,35 +939,33 @@ function exportToCsv() {
   link.click();
 }
 
-// Event Listeners
+// Prevent browser from opening/downloading dropped files anywhere on the window
+window.addEventListener("dragover", e => e.preventDefault(), false);
+window.addEventListener("drop", e => e.preventDefault(), false);
+
 const dropZone = document.getElementById("dropZone");
 const fileInput = document.getElementById("fileInput");
 
-dropZone.addEventListener("click", () => fileInput.click());
+dropZone.addEventListener("dragenter", e => { e.preventDefault(); dropZone.classList.add("dragover"); });
 dropZone.addEventListener("dragover", e => { e.preventDefault(); dropZone.classList.add("dragover"); });
 dropZone.addEventListener("dragleave", () => dropZone.classList.remove("dragover"));
 dropZone.addEventListener("drop", e => {
   e.preventDefault();
   dropZone.classList.remove("dragover");
-  Array.from(e.dataTransfer.files).forEach(f => {
-    if (f.name.match(/\.(xlsx|xls)$/i)) handleExcelFile(f);
-    else {
-      const r = new FileReader();
-      r.onload = ev => handlePastedText(ev.target.result);
-      r.readAsText(f);
-    }
-  });
+  if (e.dataTransfer && e.dataTransfer.files) {
+    processFileList(e.dataTransfer.files);
+  }
 });
 
 fileInput.addEventListener("change", e => {
-  Array.from(e.target.files).forEach(f => {
-    if (f.name.match(/\.(xlsx|xls)$/i)) handleExcelFile(f);
-    else {
-      const r = new FileReader();
-      r.onload = ev => handlePastedText(ev.target.result);
-      r.readAsText(f);
-    }
-  });
+  if (e.target.files) {
+    processFileList(e.target.files);
+    e.target.value = ""; // Reset so re-selecting the same file works
+  }
+});
+
+document.getElementById("browseBtn").addEventListener("click", () => {
+  fileInput.click();
 });
 
 document.getElementById("batchSelect").addEventListener("change", e => {
@@ -961,6 +985,7 @@ document.getElementById("loadSampleBtn").addEventListener("click", () => {
     "Source: Built-in Sample • Ready for .xlsx / .xls drag-and-drop",
     "MLRA104_Organic-Sedge-Meadow"
   );
+  document.getElementById("uploadStatus").className = "status-bar";
 });
 
 document.getElementById("clearBtn").addEventListener("click", () => {
