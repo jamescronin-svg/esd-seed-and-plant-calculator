@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>ESD Native Seed Mix & Woody Planting Calculator (Editable Prototype)</title>
+<title>ESD Native Seed Mix & Woody Planting Calculator (v2)</title>
 <style>
   :root {
     --bg: #f6f8f6;
@@ -14,11 +14,6 @@
     --accent: #3b7a57;
     --text: #1c241e;
     --muted: #5a685e;
-    --badge-forb: #e6f0ec;
-    --badge-sedge: #e4eef7;
-    --badge-grass: #f5efe0;
-    --badge-woody: #f3e8e2;
-    --badge-excl: #f2f2f2;
     --warn: #b45309;
     --warn-bg: #fef3c7;
   }
@@ -72,8 +67,8 @@
 
 <header>
   <div>
-    <h1>ESD Native Seed Mix &amp; Woody Planting Calculator</h1>
-    <p>Editable Prototype &bull; Automated SAF Rule Engine, Missing Seed-Count Lookup &amp; 40 Seeds/Sq Ft Normalizer</p>
+    <h1>ESD Native Seed Mix &amp; Woody Planting Calculator (v2)</h1>
+    <p>Direct Excel Columns D–F Paste Support &bull; Automated SAF Engine, Missing Seed-Count Lookup &amp; 40 Seeds/Sq Ft Normalizer</p>
   </div>
   <div class="btn-row" style="margin:0;">
     <button class="secondary" onclick="addBlankRow()">+ Add Species Row</button>
@@ -86,15 +81,15 @@
   <div class="grid-top">
     <div class="card">
       <h2>
-        <span>1. Drop-In Data Input (Paste Spreadsheet Rows or Upload CSV)</span>
+        <span>1. Drop-In Data Input (Copy &amp; Paste Columns D–F from Excel)</span>
         <button class="secondary" style="padding:4px 9px; font-size:0.76rem;" onclick="loadSampleData()">Reset Sample (R104XY001IA)</button>
       </h2>
-      <textarea id="pasteInput" placeholder="Paste tab-separated rows copied from Excel or comma-separated CSV rows here...&#10;Expected columns: Scientific Name, Common Name, Rel Frq (or Freq & Cover), Seeds/Oz (optional)"></textarea>
+      <textarea id="pasteInput" placeholder="Select Columns D, E, and F in your Excel database (Species Name [accepted alternative], Seeds/Oz, Rel Frq) from Row 9 down to the last species row, copy (Ctrl+C), and paste (Ctrl+V) here...&#10;&#10;Also accepts Columns B–F if you select from Taxon across to Rel Frq!"></textarea>
       <div class="btn-row">
         <button onclick="parsePastedText()">Process Pasted Data</button>
         <label class="file-label" for="csvFile">Upload .CSV File</label>
         <input type="file" id="csvFile" accept=".csv,.tsv,.txt" onchange="handleFileUpload(event)">
-        <span class="note" style="margin:0;">Auto-detects headers, spore-bearing ferns, woody taxa &amp; missing Seeds/Oz.</span>
+        <span class="note" style="margin:0;">Handles blank Seeds/Oz cells, comma-formatted numbers, and optional header rows.</span>
       </div>
     </div>
 
@@ -106,7 +101,7 @@
           <select id="presetSelect" onchange="applyPreset()">
             <option value="sedge">Organic Sedge Meadow / Fen (60% Forb / 30% Sedge / 10% Grass)</option>
             <option value="wetprairie">Southern Wet Prairie (60% Forb / 20% Sedge / 20% Grass)</option>
-            <option value="mesic">Mesic Tallgrass Prairie (55% Forb / 15% Sedge / 30% Grass)</option>
+            <option value="mesic">Mesic / Dry-Mesic Prairie (55% Forb / 15% Sedge / 30% Grass)</option>
             <option value="custom">Custom Functional Split</option>
           </select>
         </div>
@@ -221,41 +216,58 @@
 
   <details class="config-drawer">
     <summary>Team Architecture &amp; Editing Guide (How to Customize Rules in GitHub)</summary>
-    <p class="note">This prototype is a single self-contained HTML/JavaScript file. To modify default SAF multipliers, add new species to the embedded <code>SEED_DICTIONARY</code>, or adjust exclusion lists, open <code>index.html</code> in your GitHub repository and edit the configuration block near the top of the <code>&lt;script&gt;</code> section.</p>
+    <p class="note">This prototype (v2) natively parses Columns D–F (<code>Species Name (accepted alternative)</code>, <code>Seeds/Oz</code>, <code>Rel Frq</code>) as well as Columns B–F from your Excel ESD database sheets. To edit default SAF multipliers or add species to <code>SEED_DICTIONARY</code>, open <code>index.html</code> in your GitHub repository and edit the <code>CONFIG</code> block near the top of the <code>&lt;script&gt;</code> section.</p>
   </details>
 
 </div>
 
 <script>
 // ============================================================================
-// EDITABLE CONFIGURATION & LOOKUP DICTIONARIES FOR TEAM REVIEW
+// EDITABLE CONFIGURATION & LOOKUP DICTIONARIES FOR TEAM REVIEW (v2)
 // ============================================================================
 
 const CONFIG = {
   // Genera automatically excluded from herbaceous seed drill & routed to live/rhizome notes
-  SPORE_GENERA: ["equisetum", "thelypteris", "onoclea", "dryopteris", "osmunda", "athyrium"],
-  WOODY_GENERA: ["salix", "cornus", "populus", "rubus", "rosa", "lonicera", "spiraea", "betula", "quercus", "ribes", "viburnum"],
+  SPORE_GENERA: ["equisetum", "thelypteris", "onoclea", "dryopteris", "osmunda", "athyrium", "pteridium"],
+  WOODY_GENERA: ["salix", "cornus", "populus", "rubus", "rosa", "lonicera", "spiraea", "betula", "quercus", "ribes", "viburnum", "rhus", "amorpha", "ceanothus", "corylus", "prunus"],
   INVASIVE_OR_MONOTYPE_TAXA: ["typha latifolia", "typha angustifolia", "phalaris arundinacea", "calystegia sepium", "phragmites australis"],
 
   // Automated SAF defaults by taxon (lowercase scientific name)
   SAF_OVERRIDES: {
+    // Sedges & Rushes
     "carex stricta": 1.30,
     "carex buxbaumii": 1.30,
     "carex prairea": 1.25,
     "carex interior": 1.15,
     "carex lasiocarpa": 1.15,
+    "carex umbellata": 1.20,
+    "carex bicknellii": 1.15,
+    "carex brevior": 1.00,
     "carex tribuloides": 0.90,
     "eleocharis elliptica": 1.10,
     "schoenoplectus acutus": 1.00,
     "scirpus atrovirens": 0.80,
+
+    // Grasses (Wet & Upland)
     "calamagrostis canadensis": 0.45,
     "spartina pectinata": 0.25,
-    "andropogon gerardii": 0.30,
+    "andropogon gerardii": 0.35,
     "sorghastrum nutans": 0.50,
-    "panicum virgatum": 0.40,
+    "panicum virgatum": 0.45,
+    "schizachyrium scoparium": 0.85,
+    "bouteloua curtipendula": 0.90,
+    "sporobolus heterolepis": 1.35,
+    "sporobolus compositus": 0.65,
+    "stipa spartea": 1.15,
+    "hesperostipa spartea": 1.15,
+    "dichanthelium leibergii": 1.25,
+    "dichanthelium acuminatum": 1.05,
+    "dichanthelium oligosanthes": 1.05,
     "muhlenbergia glomerata": 0.85,
     "muhlenbergia mexicana": 0.70,
     "leersia oryzoides": 0.50,
+
+    // Forbs (Wet & Upland)
     "parnassia glauca": 1.25,
     "valeriana edulis": 1.25,
     "oligoneuron riddellii": 1.25,
@@ -264,6 +276,25 @@ const CONFIG = {
     "lobelia kalmii": 1.30,
     "caltha palustris": 1.25,
     "phlox maculata": 1.20,
+    "coreopsis palmata": 1.10,
+    "helianthus pauciflorus": 0.75,
+    "zizia aptera": 1.15,
+    "zizia aurea": 1.05,
+    "lithospermum canescens": 1.30,
+    "symphyotrichum laeve": 1.00,
+    "liatris cylindracea": 1.25,
+    "echinacea pallida": 1.15,
+    "echinacea angustifolia": 1.15,
+    "symphyotrichum ericoides": 0.75,
+    "viola pedatifida": 1.25,
+    "prenanthes racemosa": 1.20,
+    "comandra umbellata": 1.25,
+    "ratibida pinnata": 0.85,
+    "symphyotrichum oolentangiense": 1.05,
+    "antennaria plantaginifolia": 1.05,
+    "cirsium altissimum": 0.75,
+    "helianthus occidentalis": 0.90,
+    "sisyrinchium campestre": 1.20,
     "symphyotrichum puniceum": 0.55,
     "aster puniceus": 0.55,
     "solidago gigantea": 0.45,
@@ -276,6 +307,7 @@ const CONFIG = {
 
   // Standard Midwestern Vendor Seeds/Oz Lookup (Prairie Moon / UNI TPC / USDA NRCS)
   SEED_DICTIONARY: {
+    // Grasses
     "calamagrostis canadensis": { seedsPerOz: 280000, group: "Grass", common: "Bluejoint" },
     "muhlenbergia glomerata": { seedsPerOz: 225000, group: "Grass", common: "Marsh muhly" },
     "muhlenbergia mexicana": { seedsPerOz: 175000, group: "Grass", common: "Leafy satin grass" },
@@ -283,10 +315,23 @@ const CONFIG = {
     "poa palustris": { seedsPerOz: 130000, group: "Grass", common: "Fowl bluegrass" },
     "leersia oryzoides": { seedsPerOz: 34000, group: "Grass", common: "Rice cutgrass" },
     "andropogon gerardii": { seedsPerOz: 10000, group: "Grass", common: "Big bluestem" },
-    "sorghastrum nutans": { seedsPerOz: 11000, group: "Grass", common: "Indian grass" },
+    "sorghastrum nutans": { seedsPerOz: 12000, group: "Grass", common: "Indian grass" },
+    "panicum virgatum": { seedsPerOz: 14000, group: "Grass", common: "Switchgrass" },
     "spartina pectinata": { seedsPerOz: 15000, group: "Grass", common: "Prairie cordgrass" },
-    "sporobolus heterolepis": { seedsPerOz: 15600, group: "Grass", common: "Prairie dropseed" },
+    "schizachyrium scoparium": { seedsPerOz: 15000, group: "Grass", common: "Little bluestem" },
+    "bouteloua curtipendula": { seedsPerOz: 6000, group: "Grass", common: "Sideoats grama" },
+    "sporobolus heterolepis": { seedsPerOz: 16000, group: "Grass", common: "Prairie dropseed" },
+    "sporobolus compositus": { seedsPerOz: 30000, group: "Grass", common: "Rough dropseed" },
+    "stipa spartea": { seedsPerOz: 680, group: "Grass", common: "Porcupine grass" },
+    "hesperostipa spartea": { seedsPerOz: 680, group: "Grass", common: "Porcupine grass" },
+    "dichanthelium leibergii": { seedsPerOz: 14000, group: "Grass", common: "Leiberg's panic grass" },
+    "dichanthelium acuminatum": { seedsPerOz: 60000, group: "Grass", common: "Woolly panic grass" },
+    "dichanthelium oligosanthes": { seedsPerOz: 10500, group: "Grass", common: "Scribner's panic grass" },
 
+    // Sedges & Rushes
+    "carex umbellata": { seedsPerOz: 14000, group: "Sedge/Rush", common: "Umbrella sedge" },
+    "carex bicknellii": { seedsPerOz: 17000, group: "Sedge/Rush", common: "Bicknell's sedge" },
+    "carex brevior": { seedsPerOz: 29000, group: "Sedge/Rush", common: "Plains oval sedge" },
     "carex stricta": { seedsPerOz: 53000, group: "Sedge/Rush", common: "Tussock sedge" },
     "carex tribuloides": { seedsPerOz: 120000, group: "Sedge/Rush", common: "Blunt broom sedge" },
     "eleocharis elliptica": { seedsPerOz: 78000, group: "Sedge/Rush", common: "Elliptic spikerush" },
@@ -303,6 +348,25 @@ const CONFIG = {
     "carex pellita": { seedsPerOz: 28000, group: "Sedge/Rush", common: "Woolly sedge" },
     "scirpus atrovirens": { seedsPerOz: 460000, group: "Sedge/Rush", common: "Dark-green bulrush" },
 
+    // Forbs (Wet & Upland)
+    "coreopsis palmata": { seedsPerOz: 10000, group: "Forb", common: "Prairie coreopsis" },
+    "helianthus pauciflorus": { seedsPerOz: 5313, group: "Forb", common: "Stiff sunflower" },
+    "zizia aptera": { seedsPerOz: 12000, group: "Forb", common: "Heart-leaved golden Alexanders" },
+    "zizia aurea": { seedsPerOz: 11000, group: "Forb", common: "Golden Alexanders" },
+    "lithospermum canescens": { seedsPerOz: 1000, group: "Forb", common: "Hoary puccoon" },
+    "symphyotrichum laeve": { seedsPerOz: 55000, group: "Forb", common: "Smooth blue aster" },
+    "liatris cylindracea": { seedsPerOz: 14000, group: "Forb", common: "Cylindrical blazing star" },
+    "echinacea pallida": { seedsPerOz: 5200, group: "Forb", common: "Pale purple coneflower" },
+    "symphyotrichum ericoides": { seedsPerOz: 200000, group: "Forb", common: "Heath aster" },
+    "viola pedatifida": { seedsPerOz: 28000, group: "Forb", common: "Prairie violet" },
+    "echinacea angustifolia": { seedsPerOz: 7000, group: "Forb", common: "Narrow-leaved coneflower" },
+    "prenanthes racemosa": { seedsPerOz: 20000, group: "Forb", common: "Glaucous white lettuce" },
+    "comandra umbellata": { seedsPerOz: 11200, group: "Forb", common: "Bastard toadflax" },
+    "symphyotrichum oolentangiense": { seedsPerOz: 70000, group: "Forb", common: "Sky-blue aster" },
+    "antennaria plantaginifolia": { seedsPerOz: 275000, group: "Forb", common: "Pussytoes" },
+    "cirsium altissimum": { seedsPerOz: 6500, group: "Forb", common: "Tall thistle" },
+    "helianthus occidentalis": { seedsPerOz: 14000, group: "Forb", common: "Western sunflower" },
+    "sisyrinchium campestre": { seedsPerOz: 45000, group: "Forb", common: "Prairie blue-eyed grass" },
     "parnassia glauca": { seedsPerOz: 300000, group: "Forb", common: "Grass-of-Parnassus" },
     "valeriana edulis": { seedsPerOz: 22000, group: "Forb", common: "Edible valerian" },
     "campanula aparinoides": { seedsPerOz: 43750, group: "Forb", common: "Marsh bellflower" },
@@ -340,7 +404,15 @@ const CONFIG = {
     "galium boreale": { seedsPerOz: 70000, group: "Forb", common: "Northern bedstraw" },
     "ratibida pinnata": { seedsPerOz: 30000, group: "Forb", common: "Gray-headed coneflower" },
     "symphyotrichum novae-angliae": { seedsPerOz: 66000, group: "Forb", common: "New England aster" },
-    "verbena hastata": { seedsPerOz: 93000, group: "Forb", common: "Blue vervain" }
+    "verbena hastata": { seedsPerOz: 93000, group: "Forb", common: "Blue vervain" },
+
+    // Woody (for Common Name lookup when routed to Woody table)
+    "amorpha canescens": { seedsPerOz: 16000, group: "Woody", common: "Leadplant" },
+    "rhus glabra": { seedsPerOz: 3736, group: "Woody", common: "Smooth sumac" },
+    "salix candida": { seedsPerOz: 0, group: "Woody", common: "Sageleaf willow" },
+    "salix petiolaris": { seedsPerOz: 0, group: "Woody", common: "Meadow willow" },
+    "salix discolor": { seedsPerOz: 0, group: "Woody", common: "Pussy willow" },
+    "spiraea alba": { seedsPerOz: 0, group: "Woody", common: "White meadowsweet" }
   }
 };
 
@@ -414,7 +486,7 @@ function classifyTaxon(sciName, rawGroup, rawSeeds) {
   let group = rawGroup || (dict ? dict.group : null);
   if (!group) {
     if (["carex", "eleocharis", "schoenoplectus", "scirpus", "juncus", "cyperus"].includes(genus)) group = "Sedge/Rush";
-    else if (["calamagrostis", "muhlenbergia", "andropogon", "sorghastrum", "spartina", "sporobolus", "poa", "glyceria", "leersia", "panicum", "elymus", "bromus"].includes(genus)) group = "Grass";
+    else if (["calamagrostis", "muhlenbergia", "andropogon", "sorghastrum", "spartina", "sporobolus", "poa", "glyceria", "leersia", "panicum", "elymus", "bromus", "schizachyrium", "bouteloua", "stipa", "hesperostipa", "dichanthelium"].includes(genus)) group = "Grass";
     else group = "Forb";
   }
 
@@ -433,6 +505,13 @@ function classifyTaxon(sciName, rawGroup, rawSeeds) {
   return { group, saf, seedsPerOz, autoFilled, com: dict ? dict.common : "" };
 }
 
+function cleanNumber(str) {
+  if (!str) return NaN;
+  const cleaned = str.replace(/,/g, "").trim();
+  if (!cleaned || /^n\/?a$/i.test(cleaned)) return NaN;
+  return parseFloat(cleaned);
+}
+
 function parsePastedText() {
   const text = document.getElementById("pasteInput").value.trim();
   if (!text) return;
@@ -440,26 +519,56 @@ function parsePastedText() {
   const parsed = [];
 
   lines.forEach((line, idx) => {
-    const delim = line.includes("\t") ? "\t" : ",";
-    const cols = line.split(delim).map(c => c.replace(/^"|"$/g, "").trim());
-    if (idx === 0 && /scientific|species|taxon/i.test(cols[0])) return; // skip header
+    // Support tab-delimited (Excel paste) or CSV (when tabs are absent)
+    const cols = line.includes("\t")
+      ? line.split("\t").map(c => c.replace(/^"|"$/g, "").trim())
+      : line.split(/,(?=(?:(?:[^"]*"){2})*[^"]*$)/).map(c => c.replace(/^"|"$/g, "").trim());
 
-    const sci = cols[0] || "";
-    if (!sci) return;
+    if (!cols.length) return;
 
-    // Detect if col 1 is numeric (Rel Frq) or text (Common Name)
+    // Skip header rows
+    if (idx === 0 && /taxon|species|scientific|seeds\/oz|rel\s*frq/i.test(cols.join(" "))) return;
+
+    let sci = "";
     let com = "";
-    let relFrq = 0.01;
-    let rawSeeds = 0;
+    let rawSeeds = NaN;
+    let relFrq = NaN;
 
-    if (cols.length >= 2 && !isNaN(parseFloat(cols[1]))) {
-      relFrq = parseFloat(cols[1]);
-      rawSeeds = cols[2] ? parseFloat(cols[2].replace(/,/g, "")) : 0;
-    } else {
-      com = cols[1] || "";
-      relFrq = cols[2] && !isNaN(parseFloat(cols[2])) ? parseFloat(cols[2]) : 0.01;
-      rawSeeds = cols[3] ? parseFloat(cols[3].replace(/,/g, "")) : 0;
+    // Case A: User pasted Columns B through F (Taxon | Veg Name | Accepted Name | Seeds/Oz | Rel Frq)
+    if (/^(herbaceous|shrub|tree|sapling|graminoid|forb|fern|horsetail)$/i.test(cols[0]) && cols.length >= 4) {
+      sci = cols[2] || cols[1] || "";
+      rawSeeds = cleanNumber(cols[3]);
+      relFrq = cleanNumber(cols[4]);
     }
+    // Case B: Standard Columns D through F (Species Name [accepted] | Seeds/Oz | Rel Frq)
+    else {
+      sci = cols[0] || "";
+      // Skip total/summary rows
+      if (!sci || /^total/i.test(sci)) return;
+
+      if (cols.length >= 3) {
+        const val1 = cleanNumber(cols[1]);
+        const val2 = cleanNumber(cols[2]);
+
+        // Determine whether col 1 is Seeds/Oz or Common Name
+        if (isNaN(val1) && cols[1] !== "" && !/^n\/?a$/i.test(cols[1])) {
+          // Format: Scientific Name | Common Name | Rel Frq | Seeds/Oz (optional)
+          com = cols[1];
+          relFrq = val2;
+          rawSeeds = cols[3] ? cleanNumber(cols[3]) : NaN;
+        } else {
+          // Format D-F: Species Name | Seeds/Oz (may be blank) | Rel Frq
+          rawSeeds = val1;
+          relFrq = val2;
+        }
+      } else if (cols.length === 2) {
+        // 2-column paste: Species Name | Rel Frq
+        relFrq = cleanNumber(cols[1]);
+      }
+    }
+
+    if (!sci || /^total/i.test(sci)) return;
+    if (isNaN(relFrq) || relFrq <= 0) relFrq = 0.005;
 
     const meta = classifyTaxon(sci, null, rawSeeds);
     parsed.push({
@@ -557,7 +666,6 @@ function recalculate() {
     "Grass": targetRate * (pctGrass / 100)
   };
 
-  // Compute Adjusted Scores and iterative ceiling normalization per functional group
   ["Forb", "Sedge/Rush", "Grass"].forEach(grp => {
     const grpItems = speciesRows.filter(r => r.group === grp && r.saf > 0 && r.relFrq > 0);
     grpItems.forEach(r => { r.adjScore = r.relFrq * r.saf; r.seedsSqFt = 0; r.locked = false; });
@@ -583,7 +691,6 @@ function recalculate() {
     }
   });
 
-  // Zero out non-seeded items
   speciesRows.forEach(r => {
     if (!["Forb", "Sedge/Rush", "Grass"].includes(r.group) || r.saf <= 0) {
       r.adjScore = 0;
@@ -650,20 +757,18 @@ function renderTables(woodyPct) {
     }
   });
 
-  // Render woody & spore-bearing schedule
   const woodyOnly = woodyItems.filter(w => w.group === "Woody");
   const totalWoodyFrq = woodyOnly.reduce((acc, w) => acc + (w.relFrq || 0.01), 0);
-  // Target site-wide stems/acre based on woody canopy target (approx 15 stems per 1% canopy cover)
   const totalSiteStems = Math.round(woodyPct * 15);
 
   woodyItems.forEach(w => {
     let recText = "";
     if (w.group === "Spore/Fern") {
-      recText = "Spore-bearing taxon (not seeded). Install 50–150 bare-root rhizomes or plugs/acre in moist hummock microsites if high-fidelity cover is desired.";
+      recText = "Spore-bearing taxon (not seeded). Install 50–150 bare-root rhizomes or plugs/acre in moist microsites if high-fidelity cover is desired.";
     } else if (w.group === "Woody") {
       const share = totalWoodyFrq > 0 ? (w.relFrq / totalWoodyFrq) : (1 / Math.max(1, woodyOnly.length));
       const estStems = Math.max(5, Math.round(totalSiteStems * share));
-      recText = `Install ~${estStems} live container/bare-root stems or plugs/acre in wet/edge pockets at 6–8 ft cluster spacing (keeps site woody canopy ≤ ${woodyPct}%).`;
+      recText = `Install ~${estStems} live container/bare-root stems or plugs/acre in shrub pockets at 6–8 ft cluster spacing (keeps site woody canopy ≤ ${woodyPct}%).`;
     } else {
       recText = "Excluded from restoration seed mix due to aggressive monotype/invasive risk.";
     }
