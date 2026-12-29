@@ -3,7 +3,8 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>ESD Native Seed Mix & Woody Planting Calculator (v3.2)</title>
+  <title>ESD Native Seed Mix & Woody Planting Calculator (v3.3)</title>
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🌱</text></svg>" />
   <!-- SheetJS for direct .xlsx / .xls drag-and-drop parsing -->
   <script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js"></script>
   <style>
@@ -165,7 +166,7 @@
       <h1>ESD Native Seed Mix & Woody Planting Calculator</h1>
       <p>Drop-in Excel (.xlsx / .xls) & Tabular Ecological Site Processor • Automated SAF Rule Engine</p>
     </div>
-    <span class="badge">v3.2 — Direct Excel & Batch Drop</span>
+    <span class="badge">v3.3 — Direct Excel & Batch Drop</span>
   </header>
 
   <div class="site-banner">
@@ -707,12 +708,11 @@ function updateBatchDropdown(selectedIndex) {
 }
 
 function handlePastedText(text) {
-  const lines = text.split(/?
-/).filter(l => l.trim().length > 0);
+  const lines = text.split(/\r?\n/).filter(l => l.trim().length > 0);
   const extracted = [];
 
   lines.forEach(line => {
-    const cols = line.split("	").map(c => c.trim());
+    const cols = line.split("\t").map(c => c.trim());
     if (cols.length < 2) return;
 
     let name = cols[0];
@@ -932,8 +932,7 @@ function exportToCsv() {
     ]);
   });
 
-  const csvContent = rows.map(r => r.map(v => `"${String(v ?? "").replace(/"/g, '""')}"`).join(",")).join("
-");
+  const csvContent = rows.map(r => r.map(v => `"${String(v ?? "").replace(/"/g, '""')}"`).join(",")).join("\n");
   const blob = new Blob([csvContent], { type: "text/csv;charset=utf-8;" });
   const link = document.createElement("a");
   link.href = URL.createObjectURL(blob);
